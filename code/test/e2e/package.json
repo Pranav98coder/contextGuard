@@ -1,0 +1,6 @@
+{
+  "name": "contextguard-e2e",
+  "private": true,
+  "scripts": { "test": "playwright test --trace off" },
+  "devDependencies": { "@playwright/test": "1.63.0" }
+}
