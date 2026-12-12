@@ -273,7 +273,7 @@ class Service:
                                   for d in precedents]
         result = {"id": sid, "mode": mode, "repo": repo, "label": label, "created_at": now(), "meta": meta, **extra,
                   "findings": findings, "summary": self._summarise(findings)}
-        result["gate"] = policy.evaluate(findings)
+        result["gate"] = policy.evaluate(findings, meta=meta)
         self.store.save_scan(result)
         self.store.audit(actor, f"scan.{mode}", sid, summary=f"{result['summary']['total']} findings; gate {'passed' if result['gate']['passed'] else 'FAILED'}")
         return result
@@ -285,7 +285,7 @@ class Service:
         for f in scan["findings"]:
             self._overlay(f, scan["repo"], pol)
         scan["summary"] = self._summarise(scan["findings"])
-        scan["gate"] = policy.evaluate(scan["findings"])
+        scan["gate"] = policy.evaluate(scan["findings"], meta=scan.get("meta"))
         self.store.save_scan(scan)
         return scan
 

@@ -12,6 +12,10 @@ block:
 warn:
   severities: [medium]
   statuses: [newly introduced, modified, exposed by the change, pre-existing but relevant]
+incomplete:
+  # If a required analyzer crashes, the gate reports INCOMPLETE and never passes on partial results.
+  fail_on_analyzer_error: true
+  optional_analyzers: [bandit]   # corroboration only: a failure is reported but does not block
 exceptions:
   # Only decisions recorded/confirmed by an engineer for the EXACT finding, still valid, in scope and whose
   # evidence still holds are honoured. Similar-pattern matches never change the gate outcome.

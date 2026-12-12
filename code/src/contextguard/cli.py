@@ -23,6 +23,8 @@ def _print_scan(scan: dict, limit: int) -> None:
         print(f"  {c}{f['severity']:8}{RESET if tty else ''} {f['status']:26} {f['rule_id']:13} {f['location']:28} {f['title'][:60]}")
     g = scan["gate"]
     print(f"\n  Policy gate: {g['summary']}")
+    for r in g.get("incomplete", []):
+        print(f"    ⚠ analyzer failed: {r}")
     for b in g["blocking"]:
         print(f"    ⛔ {b['severity']} {b['rule_id']} {b['location']} ({b['status']})")
 

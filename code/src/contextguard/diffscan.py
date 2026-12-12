@@ -113,7 +113,10 @@ def analyze_diff(base_dir: str, head_dir: str, patch_text: str, budget_lines: in
     head_f, head_meta = scan_files(head_dir, head_ix, scope)
     base_scope = {p for p in scope if os.path.exists(os.path.join(base_dir, p))} | \
                  {fd.old_path for fd in diff.values() if fd.status in ("deleted", "renamed")}
-    base_f, _ = scan_files(base_dir, base_ix, base_scope)
+    base_f, base_meta = scan_files(base_dir, base_ix, base_scope)
+    # a crash on either side would mis-classify statuses (e.g. head-side findings reported as "resolved")
+    head_meta["analyzer_errors"] = head_meta.get("analyzer_errors", []) + \
+        [{**e, "side": "base"} for e in base_meta.get("analyzer_errors", [])]
     findings = classify(head_f, base_f, diff, ctx, head_ix, base_ix)
     t_end = time.perf_counter()
     return {

@@ -47,8 +47,9 @@ export function Gate({ gate }) {
   if (!gate) return null;
   return (
     <div className={`gate ${gate.passed ? "pass" : "fail"}`} data-testid="gate">
-      <strong>{gate.passed ? "✔ Policy gate passed" : "⛔ Policy gate failed"}</strong>
+      <strong>{gate.passed ? "✔ Policy gate passed" : gate.status === "incomplete" ? "⚠ Policy gate incomplete" : "⛔ Policy gate failed"}</strong>
       <span>{gate.summary}</span>
+      {gate.incomplete?.map((r) => <span key={r} className="small">analyzer failed: {r}</span>)}
       {gate.exceptions?.length > 0 && <span className="muted">{gate.exceptions.length} honoured engineer decision(s)</span>}
     </div>
   );

@@ -30,8 +30,12 @@ def sarif(scan: dict) -> dict:
 
 def pr_comment(scan: dict, max_items: int = 12) -> str:
     gate = scan["gate"]
-    icon = "✅" if gate["passed"] else "⛔"
+    icon = "✅" if gate["passed"] else ("⚠️" if gate.get("status") == "incomplete" else "⛔")
     lines = [f"## {icon} ContextGuard security review - {gate['summary']}", ""]
+    for r in gate.get("incomplete", []):
+        lines.append(f"> ⚠️ Analyzer failed, results are partial: `{r}`")
+    if gate.get("incomplete"):
+        lines.append("")
     s = scan.get("summary", {}).get("by_status", {})
     if s:
         lines.append(" · ".join(f"**{v}** {k}" for k, v in s.items()))

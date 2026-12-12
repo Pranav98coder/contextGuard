@@ -11,7 +11,17 @@ def load_policy(path: str | None = None) -> dict:
         return yaml.safe_load(fh)
 
 
-def evaluate(findings: list[dict], policy: dict | None = None) -> dict:
+def incomplete_reasons(meta: dict | None, policy: dict) -> list[str]:
+    """Required analyzers that crashed. Optional ones (corroboration only) are reported but do not block."""
+    inc = policy.get("incomplete", {})
+    if not inc.get("fail_on_analyzer_error", True):
+        return []
+    optional = set(inc.get("optional_analyzers", []))
+    return [f"{e['analyzer']}{' (base)' if e.get('side') == 'base' else ''}: {e['error']}"
+            for e in (meta or {}).get("analyzer_errors", []) if e["analyzer"] not in optional]
+
+
+def evaluate(findings: list[dict], policy: dict | None = None, meta: dict | None = None) -> dict:
     policy = policy or load_policy()
     b, w = policy["block"], policy.get("warn", {})
     honour = set(policy.get("exceptions", {}).get("honour_dispositions", []))
@@ -30,7 +40,14 @@ def evaluate(findings: list[dict], policy: dict | None = None) -> dict:
                              "status": f["status"], "location": f["location"], "confidence": f["confidence"]})
         elif f["status"] in w.get("statuses", []) and f["severity"] in w.get("severities", []):
             warnings.append({"fingerprint": f["fingerprint"], "rule_id": f["rule_id"], "severity": f["severity"], "location": f["location"]})
-    return {"policy": policy.get("name"), "passed": not blocking, "blocking": blocking, "warnings": warnings,
-            "exceptions": exceptions,
-            "summary": ("PASSED - build may be promoted" if not blocking else
-                        f"FAILED - {len(blocking)} blocking finding(s) (critical/high, change-related or relevant)")}
+    incomplete = incomplete_reasons(meta, policy)
+    if incomplete:
+        status = "incomplete"
+        summary = (f"INCOMPLETE - {len(incomplete)} analyzer(s) failed, so the result is partial and cannot pass"
+                   + (f"; also {len(blocking)} blocking finding(s)" if blocking else ""))
+    elif blocking:
+        status, summary = "failed", f"FAILED - {len(blocking)} blocking finding(s) (critical/high, change-related or relevant)"
+    else:
+        status, summary = "passed", "PASSED - build may be promoted"
+    return {"policy": policy.get("name"), "status": status, "passed": status == "passed", "blocking": blocking,
+            "warnings": warnings, "exceptions": exceptions, "incomplete": incomplete, "summary": summary}
