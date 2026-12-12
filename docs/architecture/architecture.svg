@@ -1,0 +1,159 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1500" height="1150" viewBox="0 0 1500 1150" font-family="Inter,Segoe UI,Helvetica,Arial,sans-serif">
+<defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0L10,5L0,10z" fill="#475569"/></marker></defs>
+<rect width="1500" height="1150" fill="#f8fafc"/>
+<text x="40" y="46" font-size="26" font-weight="700" fill="#0f172a">ContextGuard - architecture</text>
+<text x="40" y="72" font-size="14" fill="#475569">Same engine everywhere: in the editor, in the git pre-push hook, in CI on every pull request, and behind the dashboard</text>
+<text x="40" y="104" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">1 · DEVELOPER MACHINE</text>
+<rect x="40" y="114" width="430" height="150" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8"/>
+<text x="52" y="138" font-size="15" font-weight="700" fill="#0f172a">VS Code extension</text>
+<text x="52" y="160.0" font-size="12.5" fill="#334155">squiggles + Problems panel on the exact lines</text>
+<text x="52" y="177.5" font-size="12.5" fill="#334155">status bar: passed / N blocking / incomplete</text>
+<text x="52" y="195.0" font-size="12.5" fill="#334155">Scan my changes (incl. uncommitted) · Install hook</text>
+<text x="52" y="212.5" font-size="12.5" fill="#334155">Quick fix → contextguard fix: verified patch,</text>
+<text x="52" y="230.0" font-size="12.5" fill="#334155">applied only if the file is unchanged · watches last-scan</text>
+<rect x="490" y="114" width="290" height="150" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8"/>
+<text x="502" y="138" font-size="15" font-weight="700" fill="#0f172a">git pre-commit hook</text>
+<text x="502" y="160.0" font-size="12.5" fill="#334155">scans the staged diff</text>
+<text x="502" y="177.5" font-size="12.5" fill="#334155">fast feedback before a commit</text>
+<text x="502" y="195.0" font-size="12.5" fill="#334155">exit 2 = commit blocked</text>
+<text x="502" y="212.5" font-size="12.5" fill="#334155">optional: install-hooks --pre-commit</text>
+<rect x="800" y="114" width="330" height="150" rx="10" fill="#eef2ff" stroke="#6366f1" stroke-width="1.8"/>
+<text x="812" y="138" font-size="15" font-weight="700" fill="#0f172a">git pre-push hook</text>
+<text x="812" y="160.0" font-size="12.5" fill="#334155">scans exactly the commits being pushed</text>
+<text x="812" y="177.5" font-size="12.5" fill="#334155">(remote tip, or merge-base for a new branch)</text>
+<text x="812" y="195.0" font-size="12.5" fill="#334155">gate FAILED / INCOMPLETE = push blocked</text>
+<text x="812" y="212.5" font-size="12.5" fill="#334155">tool error = push allowed, CI still checks</text>
+<text x="812" y="230.0" font-size="12.5" fill="#334155">--no-verify skips it → CI still checks</text>
+<rect x="1150" y="114" width="310" height="150" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
+<text x="1162" y="138" font-size="15" font-weight="700" fill="#0f172a">ContextGuard CLI (local)</text>
+<text x="1162" y="160.0" font-size="12.5" fill="#334155">contextguard diff &lt;repo&gt; --base A --head B</text>
+<text x="1162" y="177.5" font-size="12.5" fill="#334155">install-hooks · fix · audit verify</text>
+<text x="1162" y="195.0" font-size="12.5" fill="#334155">writes last-scan.json · SARIF · JSON</text>
+<text x="1162" y="212.5" font-size="12.5" fill="#334155">runs the engine (3-4) below</text>
+<text x="1162" y="230.0" font-size="12.5" fill="#334155">exit 0 pass · 2 failed / incomplete</text>
+<line x1="780" y1="189" x2="798" y2="189" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="1130" y1="189" x2="1148" y2="189" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M 1305,114 L 1305,96 L 440,96 L 440,112" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="640" y="90" font-size="11.5" fill="#475569">last-scan.json → editor (file watcher)</text>
+<text x="40" y="318" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">2 · GITHUB</text>
+<rect x="40" y="328" width="290" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="52" y="352" font-size="15" font-weight="700" fill="#0f172a">Push → pull request</text>
+<text x="52" y="374.0" font-size="12.5" fill="#334155">feature branch → pull request</text>
+<text x="52" y="391.5" font-size="12.5" fill="#334155">into the protected main</text>
+<text x="52" y="409.0" font-size="12.5" fill="#334155">only main is deployed</text>
+<rect x="350" y="328" width="430" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="362" y="352" font-size="15" font-weight="700" fill="#0f172a">CI security gate (GitHub Actions)</text>
+<text x="362" y="374.0" font-size="12.5" fill="#334155">engine + policy from the BASE branch</text>
+<text x="362" y="391.5" font-size="12.5" fill="#334155">SARIF → code scanning · PR comment</text>
+<text x="362" y="409.0" font-size="12.5" fill="#334155">fails on FAILED / INCOMPLETE / tool error</text>
+<text x="362" y="426.5" font-size="12.5" fill="#334155">also ci: tests · e2e · extension · Docker</text>
+<rect x="800" y="328" width="330" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="812" y="352" font-size="15" font-weight="700" fill="#0f172a">Branch protection on main</text>
+<text x="812" y="374.0" font-size="12.5" fill="#334155">required checks: security-gate + ci</text>
+<text x="812" y="391.5" font-size="12.5" fill="#334155">approval by someone else (maker ≠ checker)</text>
+<text x="812" y="409.0" font-size="12.5" fill="#334155">code owners for rule files</text>
+<rect x="1150" y="328" width="310" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
+<text x="1162" y="352" font-size="15" font-weight="700" fill="#0f172a">Merge → build → deploy</text>
+<text x="1162" y="374.0" font-size="12.5" fill="#334155">pipeline: build · test · scan · gate</text>
+<text x="1162" y="391.5" font-size="12.5" fill="#334155">verified fixes → re-scan → deploy</text>
+<text x="1162" y="409.0" font-size="12.5" fill="#334155">deployment receipt in audit log</text>
+<line x1="965" y1="264" x2="965" y2="290" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M 965,290 L 185,290 L 185,326" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="560" y="304" font-size="11.5" fill="#475569">push allowed</text>
+<line x1="330" y1="384" x2="348" y2="384" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="780" y1="384" x2="798" y2="384" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="1130" y1="384" x2="1148" y2="384" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="40" y="482" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">3 · CONTEXTGUARD ENGINE</text>
+<rect x="40" y="492" width="268" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+<text x="52" y="516" font-size="15" font-weight="700" fill="#0f172a">1 · Repo index</text>
+<text x="52" y="538.0" font-size="12.5" fill="#334155">whole repo, parse-only</text>
+<text x="52" y="555.5" font-size="12.5" fill="#334155">routes · Depends guards · types</text>
+<text x="52" y="573.0" font-size="12.5" fill="#334155">call graph · config · tests</text>
+<text x="52" y="590.5" font-size="12.5" fill="#334155">.contextguard.yml excludes (base)</text>
+<rect x="328" y="492" width="268" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+<text x="340" y="516" font-size="15" font-weight="700" fill="#0f172a">2 · Context engine</text>
+<text x="340" y="538.0" font-size="12.5" fill="#334155">changed lines + enclosing fn</text>
+<text x="340" y="555.5" font-size="12.5" fill="#334155">data flow · callers · auth</text>
+<text x="340" y="573.0" font-size="12.5" fill="#334155">peer pattern (siblings)</text>
+<text x="340" y="590.5" font-size="12.5" fill="#334155">budget, reason per item</text>
+<rect x="616" y="492" width="268" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+<text x="628" y="516" font-size="15" font-weight="700" fill="#0f172a">3 · Analyzers</text>
+<text x="628" y="538.0" font-size="12.5" fill="#334155">AST taint: SQLi · path · SSRF</text>
+<text x="628" y="555.5" font-size="12.5" fill="#334155">authn · secrets · log leaks</text>
+<text x="628" y="573.0" font-size="12.5" fill="#334155">IaC · SCA (lockfiles)</text>
+<text x="628" y="590.5" font-size="12.5" fill="#334155">each isolated: crash recorded</text>
+<rect x="904" y="492" width="268" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+<text x="916" y="516" font-size="15" font-weight="700" fill="#0f172a">4 · Triage</text>
+<text x="916" y="538.0" font-size="12.5" fill="#334155">reachability to routes</text>
+<text x="916" y="555.5" font-size="12.5" fill="#334155">exploitability + guards</text>
+<text x="916" y="573.0" font-size="12.5" fill="#334155">false-positive validators</text>
+<text x="916" y="590.5" font-size="12.5" fill="#334155">disposition + priority</text>
+<rect x="1192" y="492" width="268" height="118" rx="10" fill="#ecfeff" stroke="#0891b2" stroke-width="1.8"/>
+<text x="1204" y="516" font-size="15" font-weight="700" fill="#0f172a">5 · Diff classifier</text>
+<text x="1204" y="538.0" font-size="12.5" fill="#334155">base vs head on scope</text>
+<text x="1204" y="555.5" font-size="12.5" fill="#334155">7 statuses with reasons</text>
+<text x="1204" y="573.0" font-size="12.5" fill="#334155">new · modified · exposed ·</text>
+<text x="1204" y="590.5" font-size="12.5" fill="#334155">relevant · unrelated · ...</text>
+<line x1="308" y1="551" x2="328" y2="551" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="596" y1="551" x2="616" y2="551" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="884" y1="551" x2="904" y2="551" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="1172" y1="551" x2="1192" y2="551" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="565" y1="440" x2="565" y2="490" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="575" y="470" font-size="11.5" fill="#475569">CI, hooks and server all run this same engine</text>
+<text x="40" y="648" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">4 · GOVERNANCE &amp; REMEDIATION</text>
+<rect x="40" y="658" width="440" height="168" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+<text x="52" y="682" font-size="15" font-weight="700" fill="#0f172a">Decision memory (SQLite, append-only)</text>
+<text x="52" y="704.0" font-size="12.5" fill="#334155">engineer decisions + imported precedents</text>
+<text x="52" y="721.5" font-size="12.5" fill="#334155">applicable · expired · conflicting · out of scope ·</text>
+<text x="52" y="739.0" font-size="12.5" fill="#334155">not approved - never auto-suppresses</text>
+<text x="52" y="756.5" font-size="12.5" fill="#334155">maker ≠ checker: a 2nd person approves</text>
+<text x="52" y="774.0" font-size="12.5" fill="#334155">audit log hash-chained (audit verify)</text>
+<rect x="510" y="658" width="400" height="168" rx="10" fill="#fef3c7" stroke="#d97706" stroke-width="1.8"/>
+<text x="522" y="682" font-size="15" font-weight="700" fill="#0f172a">Policy gate (policy.yaml)</text>
+<text x="522" y="704.0" font-size="12.5" fill="#334155">blocks critical/high: new · modified ·</text>
+<text x="522" y="721.5" font-size="12.5" fill="#334155">exposed · relevant (confidence ≥ 0.5)</text>
+<text x="522" y="739.0" font-size="12.5" fill="#334155">INCOMPLETE if an analyzer crashed</text>
+<text x="522" y="756.5" font-size="12.5" fill="#334155">policy version + sha256 in every verdict</text>
+<text x="522" y="774.0" font-size="12.5" fill="#334155">exit code → hook, CI check, pipeline</text>
+<rect x="940" y="658" width="520" height="168" rx="10" fill="#ecfdf5" stroke="#059669" stroke-width="1.8"/>
+<text x="952" y="682" font-size="15" font-weight="700" fill="#0f172a">Remediation &amp; verification</text>
+<text x="952" y="704.0" font-size="12.5" fill="#334155">AST fixers → unified diff (SQL binds, path resolve,</text>
+<text x="952" y="721.5" font-size="12.5" fill="#334155">SSRF allow-list, header allow-list, auth Depends …)</text>
+<text x="952" y="739.0" font-size="12.5" fill="#334155">verified = re-scan clean + repo tests pass</text>
+<text x="952" y="756.5" font-size="12.5" fill="#334155">and exploit probe: works before the fix, blocked after</text>
+<text x="952" y="774.0" font-size="12.5" fill="#334155">offered in VS Code as a verified Quick fix</text>
+<line x1="1326.0" y1="610" x2="1326.0" y2="634" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<path d="M 1326.0,634 L 455,634 L 455,656" fill="none" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="480" y1="742" x2="508" y2="742" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<line x1="910" y1="742" x2="938" y2="742" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<text x="914" y="732" font-size="11.5" fill="#475569">fail →</text>
+<text x="40" y="868" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">5 · SERVER &amp; OUTPUTS</text>
+<rect x="40" y="878" width="560" height="112" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
+<text x="52" y="902" font-size="15" font-weight="700" fill="#0f172a">FastAPI server + React dashboard (Docker :8080)</text>
+<text x="52" y="924.0" font-size="12.5" fill="#334155">REST /api/v1 · /health · live pipeline (SSE)</text>
+<text x="52" y="941.5" font-size="12.5" fill="#334155">reviewers: decisions, approvals, audit</text>
+<text x="52" y="959.0" font-size="12.5" fill="#334155">full scan · diff · memory review · audit · pipeline</text>
+<rect x="620" y="878" width="300" height="112" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="7 4"/>
+<text x="632" y="902" font-size="15" font-weight="700" fill="#0f172a">Optional local LLM (Ollama)</text>
+<text x="632" y="924.0" font-size="12.5" fill="#334155">explanations only</text>
+<text x="632" y="941.5" font-size="12.5" fill="#334155">never decides findings or the gate</text>
+<text x="632" y="959.0" font-size="12.5" fill="#334155">off by default</text>
+<rect x="940" y="878" width="520" height="112" rx="10" fill="#fdf2f8" stroke="#db2777" stroke-width="1.8"/>
+<text x="952" y="902" font-size="15" font-weight="700" fill="#0f172a">Outputs</text>
+<text x="952" y="924.0" font-size="12.5" fill="#334155">editor diagnostics · terminal summary (hooks)</text>
+<text x="952" y="941.5" font-size="12.5" fill="#334155">SARIF → GitHub Security tab · PR comment</text>
+<text x="952" y="959.0" font-size="12.5" fill="#334155">JSON report · traceability (OWASP) · deployment receipt</text>
+<path d="M 40,190 L 22,190 L 22,934 L 38,934" fill="none" stroke="#475569" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#a)"/>
+<text x="30" y="852" font-size="11.5" fill="#475569">Open dashboard</text>
+<line x1="1200" y1="826" x2="1200" y2="876" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
+<rect x="40" y="1018" width="1420" height="66" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
+<text x="52" y="1042" font-size="15" font-weight="700" fill="#0f172a">Storage (CG_DATA_DIR on the server; .contextguard/ in each clone, git-excluded)</text>
+<text x="52" y="1064.0" font-size="12.5" fill="#334155">SQLite: scans · findings · decisions (append-only) · audit log (hash-chained) | fix workspaces · deployments | no secrets, no production data, no external calls</text>
+<text x="40" y="1112" font-size="12" fill="#334155">All components are implemented; branch protection is a GitHub setting (docs/BRANCH_PROTECTION.md). Dashed: optional.</text>
+<rect x="880" y="1101" width="12" height="12" fill="#eef2ff" stroke="#6366f1"/><text x="896" y="1112" font-size="11" fill="#475569">developer</text>
+<rect x="980" y="1101" width="12" height="12" fill="#f5f3ff" stroke="#7c3aed"/><text x="996" y="1112" font-size="11" fill="#475569">GitHub</text>
+<rect x="1080" y="1101" width="12" height="12" fill="#ecfeff" stroke="#0891b2"/><text x="1096" y="1112" font-size="11" fill="#475569">analysis</text>
+<rect x="1180" y="1101" width="12" height="12" fill="#fef3c7" stroke="#d97706"/><text x="1196" y="1112" font-size="11" fill="#475569">governance</text>
+<rect x="1280" y="1101" width="12" height="12" fill="#ecfdf5" stroke="#059669"/><text x="1296" y="1112" font-size="11" fill="#475569">remediation</text>
+<rect x="1380" y="1101" width="12" height="12" fill="#fdf2f8" stroke="#db2777"/><text x="1396" y="1112" font-size="11" fill="#475569">outputs</text>
+</svg>
