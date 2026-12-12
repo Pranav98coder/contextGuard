@@ -1,0 +1,396 @@
+{
+  "_comment": "Expected results for the synthetic acme-orders repository. Matching: rule_id + file + (symbol or anchor or line).",
+  "full_scan": {
+    "actionable": [
+      {
+        "id": "V01",
+        "rule_id": "PY-SQLI",
+        "file": "db.py",
+        "symbol": "db.search_orders",
+        "severity": "high"
+      },
+      {
+        "id": "V02",
+        "rule_id": "PY-CMDI",
+        "file": "reports.py",
+        "symbol": "reports.export_orders",
+        "severity": "critical"
+      },
+      {
+        "id": "V03",
+        "rule_id": "PY-PATH",
+        "file": "files.py",
+        "symbol": "files.resolve_upload",
+        "severity": "high"
+      },
+      {
+        "id": "V04",
+        "rule_id": "PY-SECRET",
+        "file": "config.py",
+        "anchor": "SECRET_KEY",
+        "severity": "high"
+      },
+      {
+        "id": "V05",
+        "rule_id": "PY-SECRET",
+        "file": "config.py",
+        "anchor": "DB_PASSWORD",
+        "severity": "high"
+      },
+      {
+        "id": "V06",
+        "rule_id": "PY-DESER",
+        "file": "config.py",
+        "symbol": "config.load_settings",
+        "severity": "medium"
+      },
+      {
+        "id": "V07",
+        "rule_id": "PY-WEAKHASH",
+        "file": "auth.py",
+        "symbol": "auth.hash_password",
+        "severity": "medium"
+      },
+      {
+        "id": "V08",
+        "rule_id": "PY-DEBUG",
+        "file": "app.py",
+        "severity": "medium"
+      },
+      {
+        "id": "V09",
+        "rule_id": "PY-EVAL",
+        "file": "utils/calc.py",
+        "symbol": "utils.calc.evaluate",
+        "severity": "high"
+      },
+      {
+        "id": "V10",
+        "rule_id": "PY-TLS",
+        "file": "notifications.py",
+        "severity": "medium",
+        "origin": "ai-assisted"
+      },
+      {
+        "id": "V11",
+        "rule_id": "JS-XSS",
+        "file": "static/app.js",
+        "line": 9,
+        "severity": "medium"
+      },
+      {
+        "id": "V12",
+        "rule_id": "JS-XSS",
+        "file": "static/app.js",
+        "line": 10,
+        "severity": "medium"
+      },
+      {
+        "id": "V13",
+        "rule_id": "GEN-SECRET",
+        "file": "static/app.js",
+        "line": 1,
+        "severity": "high"
+      },
+      {
+        "id": "V14",
+        "rule_id": "DOCKER-ROOT",
+        "file": "Dockerfile",
+        "severity": "medium"
+      },
+      {
+        "id": "V15",
+        "rule_id": "DOCKER-LATEST",
+        "file": "Dockerfile",
+        "severity": "low"
+      },
+      {
+        "id": "V16",
+        "rule_id": "TF-OPEN-ADMIN",
+        "file": "terraform/main.tf",
+        "severity": "high"
+      },
+      {
+        "id": "V17",
+        "rule_id": "TF-S3-PUBLIC",
+        "file": "terraform/main.tf",
+        "severity": "high"
+      },
+      {
+        "id": "V18",
+        "rule_id": "TF-UNENCRYPTED",
+        "file": "terraform/main.tf",
+        "severity": "medium"
+      },
+      {
+        "id": "V19",
+        "rule_id": "SCA-VULN-DEP",
+        "file": "requirements.txt",
+        "anchor": "flask",
+        "severity": "high"
+      },
+      {
+        "id": "V20",
+        "rule_id": "SCA-VULN-DEP",
+        "file": "requirements.txt",
+        "anchor": "pyyaml",
+        "severity": "critical"
+      },
+      {
+        "id": "V21",
+        "rule_id": "SCA-VULN-DEP",
+        "file": "requirements.txt",
+        "anchor": "requests",
+        "severity": "high"
+      },
+      {
+        "id": "V22",
+        "rule_id": "SCA-VULN-DEP",
+        "file": "static/package.json",
+        "anchor": "lodash",
+        "severity": "high"
+      }
+    ],
+    "non_actionable": [
+      {
+        "id": "N01",
+        "rule_id": "PY-SQLI",
+        "file": "db.py",
+        "symbol": "db.get_order",
+        "why": "int() cast - classic SAST false positive (Bandit B608)"
+      },
+      {
+        "id": "N02",
+        "rule_id": "PY-SECRET",
+        "file": "tests/test_db.py",
+        "why": "dummy credential in test fixture"
+      },
+      {
+        "id": "N03",
+        "rule_id": "BANDIT-B104",
+        "file": "app.py",
+        "why": "0.0.0.0 bind is required inside the container"
+      }
+    ],
+    "must_not_report": [
+      {
+        "rule_id": "TF-OPEN-ADMIN",
+        "file": "terraform/main.tf",
+        "line": 15,
+        "why": "port 443 open to the internet is intended"
+      },
+      {
+        "rule_id": "JS-XSS",
+        "file": "static/app.js",
+        "line": 14,
+        "why": "constant HTML literal"
+      },
+      {
+        "rule_id": "PY-SQLI",
+        "file": "db.py",
+        "symbol": "db.list_users",
+        "why": "constant query"
+      },
+      {
+        "rule_id": "PY-PATH",
+        "file": "config.py",
+        "why": "open(path) with a constant default and no user-controlled caller"
+      },
+      {
+        "rule_id": "PY-PATH",
+        "file": "app.py",
+        "why": "send_file of an internal helper result - root cause reported once in files.resolve_upload"
+      },
+      {
+        "rule_id": "PY-AUTHN",
+        "file": "app.py",
+        "why": "/api/health is intentionally public"
+      }
+    ],
+    "needs_context": [
+      {
+        "id": "C01",
+        "rule_id": "PY-PROBE",
+        "file": "app.py",
+        "symbol": "app.health",
+        "why": "/api/health answers without authentication by design; whether that is acceptable depends on gateway routing (same reasoning as HIST-008)"
+      }
+    ]
+  },
+  "diff_scans": {
+    "pr-101-customer-lookup-and-discounts": {
+      "expected": [
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.find_customer",
+          "status": "newly introduced"
+        },
+        {
+          "rule_id": "PY-AUTHZ",
+          "file": "app.py",
+          "symbol": "app.list_users",
+          "status": "newly introduced"
+        },
+        {
+          "rule_id": "SCA-VULN-DEP",
+          "file": "requirements.txt",
+          "anchor": "pyjwt",
+          "status": "newly introduced"
+        },
+        {
+          "rule_id": "PY-CMDI",
+          "file": "reports.py",
+          "symbol": "reports.export_orders",
+          "status": "modified"
+        },
+        {
+          "rule_id": "PY-EVAL",
+          "file": "utils/calc.py",
+          "symbol": "utils.calc.evaluate",
+          "status": "exposed by the change"
+        },
+        {
+          "rule_id": "SCA-VULN-DEP",
+          "file": "requirements.txt",
+          "anchor": "flask",
+          "status": "exposed by the change"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "config.py",
+          "anchor": "SECRET_KEY",
+          "status": "pre-existing but relevant"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "config.py",
+          "anchor": "DB_PASSWORD",
+          "status": "pre-existing but relevant"
+        },
+        {
+          "rule_id": "PY-DEBUG",
+          "file": "app.py",
+          "status": "pre-existing but relevant"
+        },
+        {
+          "rule_id": "PY-PATH",
+          "file": "files.py",
+          "symbol": "files.resolve_upload",
+          "status": "resolved"
+        },
+        {
+          "rule_id": "SCA-VULN-DEP",
+          "file": "requirements.txt",
+          "anchor": "pyyaml",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "SCA-VULN-DEP",
+          "file": "requirements.txt",
+          "anchor": "requests",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.search_orders",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "PY-WEAKHASH",
+          "file": "auth.py",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "PY-DESER",
+          "file": "config.py",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.get_order",
+          "status": "likely non-actionable"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "tests/test_db.py",
+          "status": "likely non-actionable"
+        },
+        {
+          "rule_id": "BANDIT-B104",
+          "file": "app.py",
+          "status": "likely non-actionable"
+        }
+      ],
+      "memory": [
+        {
+          "rule_id": "PY-EVAL",
+          "file": "utils/calc.py",
+          "applicability": "conflicting"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "tests/test_db.py",
+          "applicability": "expired"
+        }
+      ]
+    },
+    "pr-102-invoices": {
+      "expected": [
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.get_invoice",
+          "status": "likely non-actionable",
+          "change_relation": "newly introduced"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "tests/test_invoices.py",
+          "status": "likely non-actionable",
+          "change_relation": "newly introduced"
+        },
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.get_order",
+          "status": "likely non-actionable"
+        },
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.search_orders",
+          "status": "pre-existing and unrelated"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "config.py",
+          "anchor": "SECRET_KEY",
+          "status": "pre-existing but relevant"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "config.py",
+          "anchor": "DB_PASSWORD",
+          "status": "pre-existing but relevant"
+        }
+      ],
+      "memory": [
+        {
+          "rule_id": "PY-SQLI",
+          "file": "db.py",
+          "symbol": "db.get_invoice",
+          "applicability": "applicable",
+          "match_type": "similar-pattern"
+        },
+        {
+          "rule_id": "PY-SECRET",
+          "file": "tests/test_invoices.py",
+          "applicability": "expired"
+        }
+      ]
+    }
+  }
+}
