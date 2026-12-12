@@ -1,0 +1,12 @@
+.git
+.data
+data
+.env
+**/node_modules
+**/__pycache__
+**/.pytest_cache
+code/src/frontend/dist
+code/test/e2e/test-results
+code/test/e2e/playwright-report
+*.pyc
+.contextguard

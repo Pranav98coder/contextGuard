@@ -1,0 +1,32 @@
+services:
+  app:
+    build: .
+    image: contextguard:latest
+    ports: ["8080:8080"]
+    env_file:
+      - path: .env
+        required: false
+    volumes: ["cg-data:/data"]
+
+  # Optional local LLM for richer explanations (works fully without it):
+  #   docker compose --profile llm up -d && docker compose exec ollama ollama pull qwen2.5-coder:7b
+  #   then set CG_LLM_PROVIDER=ollama and CG_OLLAMA_URL=http://ollama:11434 in .env
+  ollama:
+    image: ollama/ollama:latest
+    profiles: ["llm"]
+    volumes: ["ollama:/root/.ollama"]
+
+  # UI end-to-end tests against the running app:  docker compose --profile e2e run --rm e2e
+  e2e:
+    image: mcr.microsoft.com/playwright:v1.63.0-noble
+    profiles: ["e2e"]
+    depends_on: [app]
+    working_dir: /e2e
+    volumes: ["./code/test/e2e:/e2e"]
+    environment:
+      CG_E2E_BASE_URL: http://app:8080
+    command: sh -c "npm ci --no-audit --no-fund && npx playwright test --trace off"
+
+volumes:
+  cg-data:
+  ollama:
