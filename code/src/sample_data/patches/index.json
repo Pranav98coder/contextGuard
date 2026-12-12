@@ -1,0 +1,11 @@
+{
+  "repo": "acme-orders",
+  "patches": [
+    {"name": "pr-101-customer-lookup-and-discounts", "title": "PR-101: customer lookup + discount pricing",
+     "description": "Adds /api/customers/lookup and /api/pricing/discount, relaxes the admin check on /api/admin/users, extends the export command, hardens file downloads and adds PyJWT.",
+     "scenario": "B (diff-based, context-aware) and end-to-end pipeline"},
+    {"name": "pr-102-invoices", "title": "PR-102: invoice endpoint",
+     "description": "Adds /api/invoices/<id> with an int()-cast query similar to a previously reviewed false positive, plus a test fixture key.",
+     "scenario": "C (reuse of a previous engineering decision)"}
+  ]
+}

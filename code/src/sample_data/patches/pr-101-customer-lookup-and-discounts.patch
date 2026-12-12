@@ -1,0 +1,113 @@
+diff --git a/app.py b/app.py
+index b760901..1e46b0f 100644
+--- a/app.py
++++ b/app.py
+@@ -10,6 +10,7 @@ import files
+ import reports
+ from auth import admin_required, login_required
+ from config import Config
++from utils import calc
+ 
+ app = Flask(__name__)
+ app.config.from_object(Config)
+@@ -34,7 +35,7 @@ def search_orders():
+ 
+ 
+ @app.route("/api/admin/users")
+-@admin_required
++@login_required
+ def list_users():
+     return jsonify(db.list_users())
+ 
+@@ -53,5 +54,20 @@ def download_file():
+     return send_file(files.resolve_upload(name))
+ 
+ 
++@app.route("/api/customers/lookup")
++@login_required
++def lookup_customer():
++    email = request.args.get("email", "")
++    return jsonify(db.find_customer(email))
++
++
++@app.route("/api/pricing/discount", methods=["POST"])
++@login_required
++def price_with_discount():
++    body = request.get_json()
++    total = calc.evaluate(body["formula"])
++    return jsonify({"total": calc.apply_discount(total, body.get("pct", 0))})
++
++
+ if __name__ == "__main__":
+     app.run(host="0.0.0.0", port=5000, debug=True)
+diff --git a/db.py b/db.py
+index bf2bbd9..ad4d1c0 100644
+--- a/db.py
++++ b/db.py
+@@ -40,3 +40,12 @@ def list_users():
+     cur = conn.cursor()
+     cur.execute("SELECT id, email, role FROM users")
+     return [dict(r) for r in cur.fetchall()]
++
++
++def find_customer(email):
++    conn = get_connection()
++    cur = conn.cursor()
++    query = "SELECT id, email, role FROM users WHERE email = '" + email + "'"
++    cur.execute(query)
++    row = cur.fetchone()
++    return dict(row) if row else None
+diff --git a/files.py b/files.py
+index 54ecee7..1a554d8 100644
+--- a/files.py
++++ b/files.py
+@@ -4,4 +4,8 @@ from config import Config
+ 
+ 
+ def resolve_upload(name):
+-    return os.path.join(Config.UPLOAD_DIR, name)
++    base = os.path.realpath(Config.UPLOAD_DIR)
++    path = os.path.realpath(os.path.join(base, name))
++    if not path.startswith(base + os.sep):
++        raise ValueError("invalid file name")
++    return path
+diff --git a/openapi.yaml b/openapi.yaml
+index 195f730..2c1d13c 100644
+--- a/openapi.yaml
++++ b/openapi.yaml
+@@ -31,6 +31,12 @@ paths:
+     get:
+       summary: Download an uploaded file
+       security: [{session: []}]
++  /api/customers/lookup:
++    get:
++      summary: Look up a customer by e-mail
++      security: [{session: []}]
++      parameters:
++        - {name: email, in: query, schema: {type: string}}
+ components:
+   securitySchemes:
+     session: {type: apiKey, in: cookie, name: session}
+diff --git a/reports.py b/reports.py
+index 3ba5ea1..37023e5 100644
+--- a/reports.py
++++ b/reports.py
+@@ -3,7 +3,7 @@ import subprocess
+ EXPORT_DIR = "exports"
+ 
+ 
+-def export_orders(fmt):
++def export_orders(fmt, compress=False):
+     out = f"{EXPORT_DIR}/orders.{fmt}"
+-    subprocess.run(f"acme-export --format {fmt} --out {out}", shell=True, check=False)
++    subprocess.run(f"acme-export --format {fmt} --out {out} --compress={int(compress)}", shell=True, check=False)
+     return out
+diff --git a/requirements.txt b/requirements.txt
+index eb2c437..314db51 100644
+--- a/requirements.txt
++++ b/requirements.txt
+@@ -1,3 +1,4 @@
+ Flask==0.12.2
+ PyYAML==5.3.1
+ requests==2.19.1
++PyJWT==1.5.0

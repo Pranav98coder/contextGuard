@@ -1,0 +1,36 @@
+openapi: 3.0.3
+info:
+  title: ACME Orders API
+  version: 1.0.0
+paths:
+  /api/health:
+    get:
+      summary: Liveness probe
+      security: []
+  /api/orders/{order_id}:
+    get:
+      summary: Fetch an order by id
+      security: [{session: []}]
+  /api/orders/search:
+    get:
+      summary: Search orders by item name
+      security: [{session: []}]
+      parameters:
+        - {name: q, in: query, schema: {type: string}}
+  /api/admin/users:
+    get:
+      summary: List users (admin only)
+      security: [{session: [admin]}]
+  /api/reports/export:
+    post:
+      summary: Export orders
+      security: [{session: []}]
+      parameters:
+        - {name: format, in: query, schema: {type: string, enum: [csv, json]}}
+  /api/files/download:
+    get:
+      summary: Download an uploaded file
+      security: [{session: []}]
+components:
+  securitySchemes:
+    session: {type: apiKey, in: cookie, name: session}

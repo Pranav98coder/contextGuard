@@ -1,0 +1,52 @@
+diff --git a/app.py b/app.py
+index b760901..21f9946 100644
+--- a/app.py
++++ b/app.py
+@@ -53,5 +53,11 @@ def download_file():
+     return send_file(files.resolve_upload(name))
+ 
+ 
++@app.route("/api/invoices/<invoice_id>")
++@login_required
++def get_invoice(invoice_id):
++    return jsonify(db.get_invoice(invoice_id))
++
++
+ if __name__ == "__main__":
+     app.run(host="0.0.0.0", port=5000, debug=True)
+diff --git a/db.py b/db.py
+index bf2bbd9..d465128 100644
+--- a/db.py
++++ b/db.py
+@@ -28,6 +28,15 @@ def get_order(order_id):
+     return dict(row) if row else None
+ 
+ 
++def get_invoice(invoice_id):
++    conn = get_connection()
++    cur = conn.cursor()
++    # invoice_id is cast to int before it reaches the query
++    cur.execute(f"SELECT id, order_id, amount FROM invoices WHERE id = {int(invoice_id)}")
++    row = cur.fetchone()
++    return dict(row) if row else None
++
++
+ def search_orders(term):
+     conn = get_connection()
+     cur = conn.cursor()
+diff --git a/tests/test_invoices.py b/tests/test_invoices.py
+new file mode 100644
+index 0000000..359d0bd
+--- /dev/null
++++ b/tests/test_invoices.py
+@@ -0,0 +1,10 @@
++import db
++from config import Config
++
++INVOICE_API_KEY = "test-invoice-key-7781"
++
++
++def test_get_invoice_missing_returns_none(tmp_path, monkeypatch):
++    monkeypatch.setattr(Config, "DB_PATH", str(tmp_path / "t.db"))
++    db.init_schema(db.get_connection())
++    assert db.get_invoice("42") is None
