@@ -1,0 +1,39 @@
+{
+  "name": "contextguard-vscode",
+  "displayName": "ContextGuard",
+  "description": "Context-aware security findings for your changes in the editor, with verified quick fixes; pairs with the ContextGuard pre-push hook",
+  "version": "0.2.0",
+  "publisher": "contextguard",
+  "private": true,
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Linters"],
+  "activationEvents": ["workspaceContains:.git"],
+  "main": "./out/extension.js",
+  "contributes": {
+    "commands": [
+      { "command": "contextguard.scanChanges", "title": "ContextGuard: Scan my changes" },
+      { "command": "contextguard.installHook", "title": "ContextGuard: Install pre-push hook" },
+      { "command": "contextguard.openDashboard", "title": "ContextGuard: Open dashboard" }
+    ],
+    "configuration": {
+      "title": "ContextGuard",
+      "properties": {
+        "contextguard.enginePath": { "type": "string", "default": "", "description": "Folder of the ContextGuard repository (the one that contains code/src)" },
+        "contextguard.python": { "type": "string", "default": "python", "description": "Python executable that has ContextGuard's requirements installed" },
+        "contextguard.baseRef": { "type": "string", "default": "origin/main", "description": "Branch your changes are compared against" },
+        "contextguard.serverUrl": { "type": "string", "default": "http://localhost:8080", "description": "ContextGuard dashboard (docker run -p 8080:8080 contextguard)" }
+      }
+    }
+  },
+  "scripts": {
+    "compile": "tsc -p .",
+    "test": "tsc -p . && node --test test/core.test.js test/activate.test.js test/engine.test.js",
+    "package": "vsce package --skip-license --allow-missing-repository --out contextguard.vsix"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "~1.90.0",
+    "@vscode/vsce": "^3.2.0",
+    "typescript": "^5.6.0"
+  }
+}
