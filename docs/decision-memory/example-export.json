@@ -1,0 +1,355 @@
+{
+  "description": "Generated on the synthetic fixture acme-orders (PR-102). Decision #1 (seeded) is surfaced on the new get_invoice query and never applied by itself. Alice confirms it (a new row linked to #1); the finding then waits for a second person (maker != checker). Alice cannot approve her own decision; Bob approves, and only then is the exception honoured.",
+  "finding": {
+    "rule_id": "PY-SQLI",
+    "location": "db.py:35",
+    "symbol": "db.get_invoice",
+    "severity": "high",
+    "fingerprint": "5aad02d875cb3b66"
+  },
+  "1_surfaced": {
+    "memory": [
+      {
+        "match_type": "similar-pattern",
+        "similarity": 1.0,
+        "applicability": "applicable",
+        "decision_id": 1
+      }
+    ],
+    "review": {
+      "state": "awaiting_confirmation",
+      "decision_id": 1,
+      "label": "prior decision #1 (false_positive) surfaced - awaiting engineer confirmation"
+    },
+    "status": "likely non-actionable"
+  },
+  "2_confirmed_by_maker": {
+    "decision": {
+      "id": 6,
+      "rule_id": "PY-SQLI",
+      "repo": "acme-orders",
+      "file": "db.py",
+      "symbol": "db.get_invoice",
+      "disposition": "false_positive",
+      "reviewer": "alice",
+      "action": "confirmed_prior",
+      "supersedes_id": null,
+      "related_prior_id": 1,
+      "valid_until": null,
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "*.py"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "sanitizer",
+            "value": "int"
+          }
+        ],
+        "notes": "Reviewed in SEC-118; unit test test_get_order covers numeric ids."
+      },
+      "comment": "int() cast on the id, same as get_order",
+      "second_approval": {
+        "state": "awaiting",
+        "by": null,
+        "at": null
+      }
+    },
+    "lineage": [
+      1,
+      6
+    ],
+    "review": {
+      "state": "awaiting_approval",
+      "disposition": "false_positive",
+      "decision_id": 6,
+      "reviewer": "alice",
+      "approval": {
+        "state": "awaiting",
+        "by": null,
+        "at": null
+      },
+      "label": "false_positive by alice (#6) - awaiting approval by a second reviewer (maker ≠ checker)"
+    }
+  },
+  "3_self_approval_refused": "ValueError: maker != checker: decision #6 was recorded by alice; a different person must approve it",
+  "4_approved_by_checker": {
+    "decision": {
+      "id": 6,
+      "rule_id": "PY-SQLI",
+      "repo": "acme-orders",
+      "file": "db.py",
+      "symbol": "db.get_invoice",
+      "disposition": "false_positive",
+      "reviewer": "alice",
+      "action": "confirmed_prior",
+      "supersedes_id": null,
+      "related_prior_id": 1,
+      "valid_until": null,
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "*.py"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "sanitizer",
+            "value": "int"
+          }
+        ],
+        "notes": "Reviewed in SEC-118; unit test test_get_order covers numeric ids."
+      },
+      "comment": "int() cast on the id, same as get_order",
+      "second_approval": {
+        "state": "approved",
+        "by": "bob",
+        "at": "2026-12-12T04:59:46+00:00"
+      }
+    },
+    "review": {
+      "state": "reviewed",
+      "disposition": "false_positive",
+      "decision_id": 6,
+      "valid_until": null,
+      "reviewer": "alice",
+      "approved_by": "bob",
+      "label": "reviewed: false_positive (#6, alice, approved by bob)"
+    }
+  },
+  "decisions": [
+    {
+      "id": 1,
+      "rule_id": "PY-SQLI",
+      "repo": "acme-orders",
+      "file": "db.py",
+      "symbol": "db.get_order",
+      "disposition": "false_positive",
+      "reviewer": "priya.s (AppSec)",
+      "action": "seeded",
+      "supersedes_id": null,
+      "related_prior_id": null,
+      "valid_until": "2027-06-30",
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "*.py"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "sanitizer",
+            "value": "int"
+          }
+        ],
+        "notes": "Reviewed in SEC-118; unit test test_get_order covers numeric ids."
+      },
+      "comment": "order_id is cast with int() before interpolation, so no SQL can be injected. Bandit B608 flags this pattern repeatedly.",
+      "second_approval": {
+        "state": "approved",
+        "by": "marco.d (Tech Lead)",
+        "at": "2026-09-14T10:12:00+00:00"
+      }
+    },
+    {
+      "id": 2,
+      "rule_id": "PY-EVAL",
+      "repo": "acme-orders",
+      "file": "utils/calc.py",
+      "symbol": "utils.calc.evaluate",
+      "disposition": "accepted_risk",
+      "reviewer": "marco.d (Tech Lead)",
+      "action": "seeded",
+      "supersedes_id": null,
+      "related_prior_id": null,
+      "valid_until": "2027-03-31",
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "utils/*"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "not_reachable_from_user_input"
+          }
+        ],
+        "notes": "Risk accepted until the pricing engine rewrite (ARCH-77)."
+      },
+      "comment": "evaluate() is only used by internal nightly batch jobs with formulas from the config repo; never exposed to users.",
+      "second_approval": {
+        "state": "approved",
+        "by": "priya.s (AppSec)",
+        "at": "2026-08-02T15:40:00+00:00"
+      }
+    },
+    {
+      "id": 3,
+      "rule_id": "PY-SECRET",
+      "repo": "acme-orders",
+      "file": "tests/test_db.py",
+      "symbol": "tests.test_db.<module>",
+      "disposition": "false_positive",
+      "reviewer": "priya.s (AppSec)",
+      "action": "seeded",
+      "supersedes_id": null,
+      "related_prior_id": null,
+      "valid_until": "2026-10-31",
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "tests/*"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "path_glob",
+            "value": "tests/*"
+          }
+        ]
+      },
+      "comment": "Dummy credentials used only by unit tests against a throw-away SQLite database.",
+      "second_approval": {
+        "state": "approved",
+        "by": "marco.d (Tech Lead)",
+        "at": "2026-04-20T09:00:00+00:00"
+      }
+    },
+    {
+      "id": 4,
+      "rule_id": "PY-SQLI",
+      "repo": "acme-orders",
+      "file": "db.py",
+      "symbol": "db.search_orders",
+      "disposition": "true_positive",
+      "reviewer": "priya.s (AppSec)",
+      "action": "seeded",
+      "supersedes_id": null,
+      "related_prior_id": null,
+      "valid_until": "2027-01-31",
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "db.py"
+        ]
+      },
+      "evidence": {
+        "claims": [],
+        "notes": "Reproduced with q=' OR 1=1 --"
+      },
+      "comment": "Confirmed SQL injection in order search (SEC-142). Fix scheduled for sprint 48.",
+      "second_approval": {
+        "state": "awaiting",
+        "by": null,
+        "at": null
+      }
+    },
+    {
+      "id": 5,
+      "rule_id": "TF-OPEN-ADMIN",
+      "repo": "acme-payments",
+      "file": "terraform/bastion.tf",
+      "symbol": "aws_security_group.bastion",
+      "disposition": "accepted_risk",
+      "reviewer": "lena.k (Cloud Security)",
+      "action": "seeded",
+      "supersedes_id": null,
+      "related_prior_id": null,
+      "valid_until": "2027-07-11",
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-payments"
+        ],
+        "paths": [
+          "terraform/bastion.tf"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "path_glob",
+            "value": "terraform/bastion.tf"
+          }
+        ]
+      },
+      "comment": "Public SSH is required on the payments bastion host; protected by MFA + fail2ban.",
+      "second_approval": {
+        "state": "approved",
+        "by": "priya.s (AppSec)",
+        "at": "2026-07-11T08:20:00+00:00"
+      }
+    },
+    {
+      "id": 6,
+      "rule_id": "PY-SQLI",
+      "repo": "acme-orders",
+      "file": "db.py",
+      "symbol": "db.get_invoice",
+      "disposition": "false_positive",
+      "reviewer": "alice",
+      "action": "confirmed_prior",
+      "supersedes_id": null,
+      "related_prior_id": 1,
+      "valid_until": null,
+      "approval_status": "approved",
+      "scope": {
+        "repos": [
+          "acme-orders"
+        ],
+        "paths": [
+          "*.py"
+        ]
+      },
+      "evidence": {
+        "claims": [
+          {
+            "type": "sanitizer",
+            "value": "int"
+          }
+        ],
+        "notes": "Reviewed in SEC-118; unit test test_get_order covers numeric ids."
+      },
+      "comment": "int() cast on the id, same as get_order",
+      "second_approval": {
+        "state": "approved",
+        "by": "bob",
+        "at": "2026-12-12T04:59:46+00:00"
+      }
+    }
+  ],
+  "audit_chain": {
+    "ok": true,
+    "entries": 4,
+    "checked": 4,
+    "legacy_unchained": 0,
+    "first_bad_id": null,
+    "reason": "",
+    "head": "c768f327b2887a067153b3bf7c5c3eebdfc729a5496868db108e23c175b8b17a"
+  }
+}

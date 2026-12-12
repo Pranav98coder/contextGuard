@@ -1,0 +1,1437 @@
+{
+  "generated_at": "2026-12-12 05:00:17",
+  "repos": {
+    "acme-orders": {
+      "full": {
+        "scan_id": "full-20261212-050017-af59",
+        "expected": 22,
+        "detected": 22,
+        "missed": 0,
+        "false_positives": 0,
+        "false_positive_list": [],
+        "non_actionable_expected": 3,
+        "non_actionable_correct": 3,
+        "needs_context_expected": 1,
+        "needs_context_correct": 1,
+        "recall": 1.0,
+        "precision": 1.0,
+        "severity_agreement": 1.0,
+        "traps_passed": 6,
+        "traps": 6,
+        "time_ms": {
+          "median": 143.7,
+          "runs": [
+            143.7,
+            144.6,
+            140.5
+          ]
+        },
+        "loc_scanned": 342,
+        "files_scanned": 21,
+        "languages": [
+          "dockerfile",
+          "javascript",
+          "python",
+          "terraform",
+          "yaml"
+        ],
+        "scanners": [
+          "contextguard-ast",
+          "contextguard-patterns",
+          "contextguard-iac",
+          "contextguard-sca",
+          "bandit"
+        ],
+        "dependency_inventory": {
+          "lockfiles": [],
+          "resolved_packages": 0,
+          "not_installed_references": []
+        },
+        "rows": [
+          {
+            "id": "V01",
+            "expected": "PY-SQLI db.py",
+            "why": "",
+            "result": "detected",
+            "location": "db.py:34",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.95,
+            "exploitability": "high",
+            "priority": 6.06,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V02",
+            "expected": "PY-CMDI reports.py",
+            "why": "",
+            "result": "detected",
+            "location": "reports.py:8",
+            "severity": "critical",
+            "expected_severity": "critical",
+            "confidence": 0.95,
+            "exploitability": "high",
+            "priority": 8.07,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V03",
+            "expected": "PY-PATH files.py",
+            "why": "",
+            "result": "detected",
+            "location": "files.py:7",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.9,
+            "exploitability": "high",
+            "priority": 5.74,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V04",
+            "expected": "PY-SECRET config.py",
+            "why": "",
+            "result": "detected",
+            "location": "config.py:9",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.8,
+            "exploitability": "high",
+            "priority": 4.8,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V05",
+            "expected": "PY-SECRET config.py",
+            "why": "",
+            "result": "detected",
+            "location": "config.py:10",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.75,
+            "exploitability": "high",
+            "priority": 4.5,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V06",
+            "expected": "PY-DESER config.py",
+            "why": "",
+            "result": "detected",
+            "location": "config.py:15",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.75,
+            "exploitability": "low",
+            "priority": 1.12,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V07",
+            "expected": "PY-WEAKHASH auth.py",
+            "why": "",
+            "result": "detected",
+            "location": "auth.py:8",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.85,
+            "exploitability": "medium",
+            "priority": 2.12,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V08",
+            "expected": "PY-DEBUG app.py",
+            "why": "",
+            "result": "detected",
+            "location": "app.py:57",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.9,
+            "exploitability": "high",
+            "priority": 4.05,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V09",
+            "expected": "PY-EVAL utils/calc.py",
+            "why": "",
+            "result": "detected",
+            "location": "utils/calc.py:5",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.65,
+            "exploitability": "low",
+            "priority": 1.46,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V10",
+            "expected": "PY-TLS notifications.py",
+            "why": "",
+            "result": "detected",
+            "location": "notifications.py:9",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.95,
+            "exploitability": "medium",
+            "priority": 2.85,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V11",
+            "expected": "JS-XSS static/app.js",
+            "why": "",
+            "result": "detected",
+            "location": "static/app.js:9",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.55,
+            "exploitability": "medium",
+            "priority": 1.38,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V12",
+            "expected": "JS-XSS static/app.js",
+            "why": "",
+            "result": "detected",
+            "location": "static/app.js:10",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.55,
+            "exploitability": "medium",
+            "priority": 1.38,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V13",
+            "expected": "GEN-SECRET static/app.js",
+            "why": "",
+            "result": "detected",
+            "location": "static/app.js:1",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.6,
+            "exploitability": "high",
+            "priority": 3.6,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V14",
+            "expected": "DOCKER-ROOT Dockerfile",
+            "why": "",
+            "result": "detected",
+            "location": "Dockerfile:6",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.8,
+            "exploitability": "medium",
+            "priority": 2.0,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V15",
+            "expected": "DOCKER-LATEST Dockerfile",
+            "why": "",
+            "result": "detected",
+            "location": "Dockerfile:1",
+            "severity": "low",
+            "expected_severity": "low",
+            "confidence": 0.8,
+            "exploitability": "low",
+            "priority": 0.6,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V16",
+            "expected": "TF-OPEN-ADMIN terraform/main.tf",
+            "why": "",
+            "result": "detected",
+            "location": "terraform/main.tf:8",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.85,
+            "exploitability": "high",
+            "priority": 5.74,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V17",
+            "expected": "TF-S3-PUBLIC terraform/main.tf",
+            "why": "",
+            "result": "detected",
+            "location": "terraform/main.tf:21",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.85,
+            "exploitability": "high",
+            "priority": 5.74,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V18",
+            "expected": "TF-UNENCRYPTED terraform/main.tf",
+            "why": "",
+            "result": "detected",
+            "location": "terraform/main.tf:28",
+            "severity": "medium",
+            "expected_severity": "medium",
+            "confidence": 0.8,
+            "exploitability": "low",
+            "priority": 1.6,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V19",
+            "expected": "SCA-VULN-DEP requirements.txt",
+            "why": "",
+            "result": "detected",
+            "location": "requirements.txt:1",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.9,
+            "exploitability": "high",
+            "priority": 6.08,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V20",
+            "expected": "SCA-VULN-DEP requirements.txt",
+            "why": "",
+            "result": "detected",
+            "location": "requirements.txt:2",
+            "severity": "critical",
+            "expected_severity": "critical",
+            "confidence": 0.9,
+            "exploitability": "high",
+            "priority": 8.1,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V21",
+            "expected": "SCA-VULN-DEP requirements.txt",
+            "why": "",
+            "result": "detected",
+            "location": "requirements.txt:3",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.9,
+            "exploitability": "high",
+            "priority": 6.08,
+            "disposition": "true_positive"
+          },
+          {
+            "id": "V22",
+            "expected": "SCA-VULN-DEP static/package.json",
+            "why": "",
+            "result": "detected",
+            "location": "static/package.json:6",
+            "severity": "high",
+            "expected_severity": "high",
+            "confidence": 0.9,
+            "exploitability": "low",
+            "priority": 1.35,
+            "disposition": "true_positive"
+          }
+        ],
+        "non_actionable_rows": [
+          {
+            "id": "N01",
+            "expected": "PY-SQLI db.py",
+            "why": "int() cast - classic SAST false positive (Bandit B608)",
+            "result": "correctly non-actionable",
+            "disposition": "false_positive"
+          },
+          {
+            "id": "N02",
+            "expected": "PY-SECRET tests/test_db.py",
+            "why": "dummy credential in test fixture",
+            "result": "correctly non-actionable",
+            "disposition": "non_actionable"
+          },
+          {
+            "id": "N03",
+            "expected": "BANDIT-B104 app.py",
+            "why": "0.0.0.0 bind is required inside the container",
+            "result": "correctly non-actionable",
+            "disposition": "false_positive"
+          }
+        ],
+        "needs_context_rows": [
+          {
+            "id": "C01",
+            "expected": "PY-PROBE app.py",
+            "why": "/api/health answers without authentication by design; whether that is acceptable depends on gateway routing (same reasoning as HIST-008)",
+            "result": "needs_context"
+          }
+        ],
+        "precision_traps": [
+          {
+            "expected": "TF-OPEN-ADMIN terraform/main.tf",
+            "why": "port 443 open to the internet is intended",
+            "result": "correctly not reported"
+          },
+          {
+            "expected": "JS-XSS static/app.js",
+            "why": "constant HTML literal",
+            "result": "correctly not reported"
+          },
+          {
+            "expected": "PY-SQLI db.py",
+            "why": "constant query",
+            "result": "correctly not reported"
+          },
+          {
+            "expected": "PY-PATH config.py",
+            "why": "open(path) with a constant default and no user-controlled caller",
+            "result": "correctly not reported"
+          },
+          {
+            "expected": "PY-PATH app.py",
+            "why": "send_file of an internal helper result - root cause reported once in files.resolve_upload",
+            "result": "correctly not reported"
+          },
+          {
+            "expected": "PY-AUTHN app.py",
+            "why": "/api/health is intentionally public",
+            "result": "correctly not reported"
+          }
+        ],
+        "gate": "FAILED - 12 blocking finding(s) (critical/high, change-related or relevant)"
+      },
+      "diff": {
+        "pr-101-customer-lookup-and-discounts": {
+          "scan_id": "diff-20261212-050018-ec3a",
+          "expected": 18,
+          "correct": 18,
+          "status_accuracy": 1.0,
+          "rows": [
+            {
+              "expected": "PY-SQLI db.py db.find_customer",
+              "expected_status": "newly introduced",
+              "actual_status": "newly introduced",
+              "change_relation": "newly introduced",
+              "correct": true,
+              "reason": "Not present before the change; introduced at changed line(s) [49] of db.py"
+            },
+            {
+              "expected": "PY-AUTHZ app.py app.list_users",
+              "expected_status": "newly introduced",
+              "actual_status": "newly introduced",
+              "change_relation": "newly introduced",
+              "correct": true,
+              "reason": "Not present before the change; introduced at changed line(s) [38] of app.py"
+            },
+            {
+              "expected": "SCA-VULN-DEP requirements.txt pyjwt",
+              "expected_status": "newly introduced",
+              "actual_status": "newly introduced",
+              "change_relation": "newly introduced",
+              "correct": true,
+              "reason": "Not present before the change; introduced at changed line(s) [4] of requirements.txt"
+            },
+            {
+              "expected": "PY-CMDI reports.py reports.export_orders",
+              "expected_status": "modified",
+              "actual_status": "modified",
+              "change_relation": "modified",
+              "correct": true,
+              "reason": "Vulnerable statement edited by the change. Before: `subprocess.run(f\"acme-export --format {fmt} --out {out}\", shell=True, check=False)` After: `subprocess.run(f"
+            },
+            {
+              "expected": "PY-EVAL utils/calc.py utils.calc.evaluate",
+              "expected_status": "exposed by the change",
+              "actual_status": "exposed by the change",
+              "change_relation": "exposed by the change",
+              "correct": true,
+              "reason": "Pre-existing code, but exploitability rose from 0.30 (No production caller or route reaches this function (only tests: tests.test_calc.test_evaluate_arithmetic)"
+            },
+            {
+              "expected": "SCA-VULN-DEP requirements.txt flask",
+              "expected_status": "exposed by the change",
+              "actual_status": "exposed by the change",
+              "change_relation": "exposed by the change",
+              "correct": true,
+              "reason": "Pre-existing code, but the change adds calls to vulnerable API(s): 'get_json(' at app.py:67"
+            },
+            {
+              "expected": "PY-SECRET config.py SECRET_KEY",
+              "expected_status": "pre-existing but relevant",
+              "actual_status": "pre-existing but relevant",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Unchanged, but inside selected context [configuration]: resolve_upload() reads Config.UPLOAD_DIR (line 7)"
+            },
+            {
+              "expected": "PY-SECRET config.py DB_PASSWORD",
+              "expected_status": "pre-existing but relevant",
+              "actual_status": "pre-existing but relevant",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Unchanged, but inside selected context [configuration]: resolve_upload() reads Config.UPLOAD_DIR (line 7)"
+            },
+            {
+              "expected": "PY-DEBUG app.py",
+              "expected_status": "pre-existing but relevant",
+              "actual_status": "pre-existing but relevant",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Unchanged, but inside selected context [app_config]: Application entry point serving changed route(s) /api/admin/users, /api/customers/lookup, /api/pricing/disc"
+            },
+            {
+              "expected": "PY-PATH files.py files.resolve_upload",
+              "expected_status": "resolved",
+              "actual_status": "resolved",
+              "change_relation": "resolved",
+              "correct": true,
+              "reason": "No longer detected after the change (vulnerable line(s) [7] rewritten in files.py)"
+            },
+            {
+              "expected": "SCA-VULN-DEP requirements.txt pyyaml",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "SCA-VULN-DEP requirements.txt requests",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "PY-SQLI db.py db.search_orders",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "PY-WEAKHASH auth.py",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "PY-DESER config.py",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "PY-SQLI db.py db.get_order",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "All interpolated values are sanitised/cast via int() - injection not possible; Corroborated by bandit:B608 (change relation: pre-existing and unrelated)"
+            },
+            {
+              "expected": "PY-SECRET tests/test_db.py",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Located in test code that is not deployed; Corroborated by bandit:B105 (change relation: pre-existing and unrelated)"
+            },
+            {
+              "expected": "BANDIT-B104 app.py",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Binding to 0.0.0.0 is required inside a container (Dockerfile present, port published via EXPOSE) (change relation: pre-existing but relevant)"
+            }
+          ],
+          "unexpected_change_related": [],
+          "gate": "FAILED - 8 blocking finding(s) (critical/high, change-related or relevant)",
+          "gate_as_expected": true,
+          "memory": [
+            {
+              "finding": "PY-EVAL utils/calc.py:5",
+              "expected": "conflicting",
+              "actual": "#2 conflicting (exact, sim 1.0)",
+              "correct": true,
+              "finding_still_raised": true
+            },
+            {
+              "finding": "PY-SECRET tests/test_db.py:6",
+              "expected": "expired",
+              "actual": "#3 expired (exact, sim 1.0)",
+              "correct": true,
+              "finding_still_raised": true
+            }
+          ],
+          "context": {
+            "items": 35,
+            "files_selected": 13,
+            "files_total": 21,
+            "lines_selected": 151,
+            "repo_lines": 378,
+            "percent_of_repo": 39.9,
+            "budget_lines": 1500,
+            "by_kind": {
+              "change": 9,
+              "enclosing": 6,
+              "data_flow": 2,
+              "auth_control": 2,
+              "caller": 1,
+              "callee": 3,
+              "configuration": 1,
+              "app_config": 3,
+              "dependency": 1,
+              "api_contract": 1,
+              "test": 6
+            }
+          },
+          "context_items": [
+            {
+              "kind": "change",
+              "where": "app.py:13-13",
+              "reason": "Changed lines 13-13 (1 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "app.py:38-38",
+              "reason": "Changed lines 38-38 (1 added / 1 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "app.py:57-71",
+              "reason": "Changed lines 57-71 (15 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "db.py:43-51",
+              "reason": "Changed lines 43-51 (9 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "files.py:7-11",
+              "reason": "Changed lines 7-11 (5 added / 1 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "openapi.yaml:34-39",
+              "reason": "Changed lines 34-39 (6 added / 0 removed in hunk) | Declared contract (methods, security scheme, parameters) for changed endpoint /api/customers/lookup"
+            },
+            {
+              "kind": "change",
+              "where": "reports.py:6-6",
+              "reason": "Changed lines 6-6 (2 added / 2 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "reports.py:8-8",
+              "reason": "Changed lines 8-8 (2 added / 2 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "requirements.txt:4-4",
+              "reason": "Changed lines 4-4 (1 added / 0 removed in hunk) | Dependency added/changed by this change"
+            },
+            {
+              "kind": "enclosing",
+              "where": "app.py:37-40",
+              "reason": "Encloses changed line(s) 38"
+            },
+            {
+              "kind": "enclosing",
+              "where": "app.py:57-61",
+              "reason": "New function introduced by the change | Calls changed find_customer() at line 61; determines what data reaches it (entry point GET /api/customers/lookup) | Source side of flow into find_customer() (authenticated route GET /api/customers/lookup (login_required))"
+            },
+            {
+              "kind": "enclosing",
+              "where": "app.py:64-69",
+              "reason": "New function introduced by the change | Source side of flow into evaluate() (authenticated route POST /api/pricing/discount (login_required))"
+            },
+            {
+              "kind": "enclosing",
+              "where": "db.py:45-51",
+              "reason": "New function introduced by the change | Called by changed lookup_customer() at line 61; contains sink cur.execute() | Sink on a data-flow path through the change: app.lookup_customer -> find_customer() [cur.execute]"
+            },
+            {
+              "kind": "enclosing",
+              "where": "files.py:6-11",
+              "reason": "Encloses changed line(s) 7-11"
+            },
+            {
+              "kind": "enclosing",
+              "where": "reports.py:6-9",
+              "reason": "Encloses changed line(s) 6, 8 | Sink on a data-flow path through the change: app.export_report -> export_orders() [subprocess.run]"
+            },
+            {
+              "kind": "data_flow",
+              "where": "app.py:43-47",
+              "reason": "Calls changed export_orders() at line 47; determines what data reaches it (entry point POST /api/reports/export) | Source side of flow into export_orders() (authenticated route POST /api/reports/export (login_required))"
+            },
+            {
+              "kind": "data_flow",
+              "where": "utils/calc.py:4-5",
+              "reason": "Called by changed price_with_discount() at line 68; contains sink eval() | Sink on a data-flow path through the change: app.price_with_discount -> evaluate() [eval]"
+            },
+            {
+              "kind": "auth_control",
+              "where": "auth.py:15-22",
+              "reason": "Guards /api/reports/export via @login_required; verifies who can reach the changed path | Guards /api/files/download via @login_required; verifies who can reach the changed path | Guards /api/admin/users via @login_required; verifies who can reach the changed path | Guards /api/customers/lookup via @login_required; verifies who can reach the changed path | Guards /api/pricing/discount via @login_required; verifies who can reach the changed path"
+            },
+            {
+              "kind": "auth_control",
+              "where": "auth.py:25-33",
+              "reason": "@admin_required was REMOVED from /api/admin/users by this change (authorisation weakened)"
+            },
+            {
+              "kind": "caller",
+              "where": "app.py:50-54",
+              "reason": "Calls changed resolve_upload() at line 54; determines what data reaches it (entry point GET /api/files/download)"
+            },
+            {
+              "kind": "callee",
+              "where": "db.py:38-42",
+              "reason": "Called by changed list_users() at line 40; contains sink cur.execute()"
+            },
+            {
+              "kind": "callee",
+              "where": "utils/calc.py:8-9",
+              "reason": "Called by changed price_with_discount() at line 69"
+            },
+            {
+              "kind": "callee",
+              "where": "db.py:6-9",
+              "reason": "Called by list_users() (callee of changed code); reads configuration | Called by find_customer() (callee of changed code); reads configuration | Called by changed find_customer() at line 46"
+            },
+            {
+              "kind": "configuration",
+              "where": "config.py:6-10",
+              "reason": "resolve_upload() reads Config.UPLOAD_DIR (line 7) | get_connection() reads Config.DB_PATH (line 7)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:15-15",
+              "reason": "Application entry point serving changed route(s) /api/admin/users, /api/customers/lookup, /api/pricing/discount: Flask(__name__)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:16-16",
+              "reason": "Application entry point serving changed route(s) /api/admin/users, /api/customers/lookup, /api/pricing/discount: app.config.from_object(Config)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:73-73",
+              "reason": "Application entry point serving changed route(s) /api/admin/users, /api/customers/lookup, /api/pricing/discount: app.run(host='0.0.0.0', port=5000, debug=True)"
+            },
+            {
+              "kind": "dependency",
+              "where": "requirements.txt:1-1",
+              "reason": "Changed code uses flask API (flask.jsonify, flask.request.args.get, flask.request.get_json); version pinned here: Flask==0.12.2"
+            },
+            {
+              "kind": "api_contract",
+              "where": "openapi.yaml:20-23",
+              "reason": "Declared contract (methods, security scheme, parameters) for changed endpoint /api/admin/users"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_calc.py:4-5",
+              "reason": "Exercises evaluate(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_calc.py:8-9",
+              "reason": "Exercises apply_discount(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_db.py:9-20",
+              "reason": "Exercises get_connection(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_db.py:32-33",
+              "reason": "Exercises list_users(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_files.py:4-5",
+              "reason": "Exercises resolve_upload(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_reports.py:4-9",
+              "reason": "Exercises export_orders(); re-run to verify fixes keep behaviour"
+            }
+          ],
+          "skipped_context": [
+            {
+              "kind": "iac",
+              "files": [
+                "Dockerfile",
+                "terraform/main.tf"
+              ],
+              "reason": "Not selected: no infrastructure file changed and the changed code does not reference ports, environment variables or resources they define"
+            },
+            {
+              "kind": "consumer",
+              "files": [
+                "static/app.js"
+              ],
+              "reason": "Not selected: client code does not call any changed endpoint"
+            }
+          ],
+          "notes": [
+            "@admin_required was REMOVED from /api/admin/users by this change (authorisation weakened)",
+            "Endpoint /api/pricing/discount is not declared in openapi.yaml (undocumented endpoint, no declared security scheme)",
+            "No test exercises changed function app.list_users (coverage gap)",
+            "No test exercises changed function app.lookup_customer (coverage gap)",
+            "No test exercises changed function app.price_with_discount (coverage gap)",
+            "No test exercises changed function db.find_customer (coverage gap)"
+          ],
+          "time_ms": {
+            "median": 285.0,
+            "runs": [
+              278.4,
+              296.4,
+              285.0
+            ],
+            "breakdown": {
+              "index": 7.7,
+              "context": 3.4,
+              "analysis": 262.0,
+              "total": 273.0
+            }
+          },
+          "scope_files": 13,
+          "out_of_scope_reported": [],
+          "change_related": 6
+        },
+        "pr-102-invoices": {
+          "scan_id": "diff-20261212-050019-483c",
+          "expected": 6,
+          "correct": 6,
+          "status_accuracy": 1.0,
+          "rows": [
+            {
+              "expected": "PY-SQLI db.py db.get_invoice",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "newly introduced",
+              "correct": true,
+              "reason": "All interpolated values are sanitised/cast via int() - injection not possible; Corroborated by bandit:B608 (change relation: newly introduced)"
+            },
+            {
+              "expected": "PY-SECRET tests/test_invoices.py",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "newly introduced",
+              "correct": true,
+              "reason": "Located in test code that is not deployed (change relation: newly introduced)"
+            },
+            {
+              "expected": "PY-SQLI db.py db.get_order",
+              "expected_status": "likely non-actionable",
+              "actual_status": "likely non-actionable",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "All interpolated values are sanitised/cast via int() - injection not possible; Corroborated by bandit:B608 (change relation: pre-existing and unrelated)"
+            },
+            {
+              "expected": "PY-SQLI db.py db.search_orders",
+              "expected_status": "pre-existing and unrelated",
+              "actual_status": "pre-existing and unrelated",
+              "change_relation": "pre-existing and unrelated",
+              "correct": true,
+              "reason": "Unchanged and outside the change's data-flow, call-graph, auth and configuration context"
+            },
+            {
+              "expected": "PY-SECRET config.py SECRET_KEY",
+              "expected_status": "pre-existing but relevant",
+              "actual_status": "pre-existing but relevant",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Unchanged, but inside selected context [configuration]: get_connection() reads Config.DB_PATH (line 7)"
+            },
+            {
+              "expected": "PY-SECRET config.py DB_PASSWORD",
+              "expected_status": "pre-existing but relevant",
+              "actual_status": "pre-existing but relevant",
+              "change_relation": "pre-existing but relevant",
+              "correct": true,
+              "reason": "Unchanged, but inside selected context [configuration]: get_connection() reads Config.DB_PATH (line 7)"
+            }
+          ],
+          "unexpected_change_related": [],
+          "gate": "FAILED - 3 blocking finding(s) (critical/high, change-related or relevant)",
+          "gate_as_expected": true,
+          "memory": [
+            {
+              "finding": "PY-SQLI db.py:35",
+              "expected": "applicable",
+              "actual": "#1 applicable (similar-pattern, sim 1.0)",
+              "correct": true,
+              "finding_still_raised": true
+            },
+            {
+              "finding": "PY-SECRET tests/test_invoices.py:4",
+              "expected": "expired",
+              "actual": "#3 expired (similar-pattern, sim 0.75)",
+              "correct": true,
+              "finding_still_raised": true
+            }
+          ],
+          "context": {
+            "items": 15,
+            "files_selected": 7,
+            "files_total": 22,
+            "lines_selected": 81,
+            "repo_lines": 367,
+            "percent_of_repo": 22.1,
+            "budget_lines": 1500,
+            "by_kind": {
+              "change": 3,
+              "enclosing": 3,
+              "auth_control": 1,
+              "callee": 2,
+              "configuration": 1,
+              "app_config": 3,
+              "dependency": 1,
+              "test": 1
+            }
+          },
+          "context_items": [
+            {
+              "kind": "change",
+              "where": "app.py:56-61",
+              "reason": "Changed lines 56-61 (6 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "db.py:31-39",
+              "reason": "Changed lines 31-39 (9 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "change",
+              "where": "tests/test_invoices.py:1-10",
+              "reason": "Changed lines 1-10 (10 added / 0 removed in hunk)"
+            },
+            {
+              "kind": "enclosing",
+              "where": "app.py:56-59",
+              "reason": "New function introduced by the change | Calls changed get_invoice() at line 59; determines what data reaches it (entry point GET /api/invoices/<invoice_id>)"
+            },
+            {
+              "kind": "enclosing",
+              "where": "db.py:31-37",
+              "reason": "New function introduced by the change | Called by changed get_invoice() at line 59; contains sink cur.execute() | Called by changed test_get_invoice_missing_returns_none() at line 10; contains sink cur.execute()"
+            },
+            {
+              "kind": "enclosing",
+              "where": "tests/test_invoices.py:7-10",
+              "reason": "New function introduced by the change | Exercises get_connection, get_invoice, init_schema(); re-run to verify fixes keep behaviour"
+            },
+            {
+              "kind": "auth_control",
+              "where": "auth.py:15-22",
+              "reason": "Guards /api/invoices/<invoice_id> via @login_required; verifies who can reach the changed path"
+            },
+            {
+              "kind": "callee",
+              "where": "db.py:12-19",
+              "reason": "Called by changed test_get_invoice_missing_returns_none() at line 9; contains sink conn.executescript()"
+            },
+            {
+              "kind": "callee",
+              "where": "db.py:6-9",
+              "reason": "Called by get_invoice() (callee of changed code); reads configuration | Called by changed get_invoice() at line 32 | Called by changed test_get_invoice_missing_returns_none() at line 9"
+            },
+            {
+              "kind": "configuration",
+              "where": "config.py:6-10",
+              "reason": "get_connection() reads Config.DB_PATH (line 7)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:14-14",
+              "reason": "Application entry point serving changed route(s) /api/invoices/<invoice_id>: Flask(__name__)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:15-15",
+              "reason": "Application entry point serving changed route(s) /api/invoices/<invoice_id>: app.config.from_object(Config)"
+            },
+            {
+              "kind": "app_config",
+              "where": "app.py:63-63",
+              "reason": "Application entry point serving changed route(s) /api/invoices/<invoice_id>: app.run(host='0.0.0.0', port=5000, debug=True)"
+            },
+            {
+              "kind": "dependency",
+              "where": "requirements.txt:1-1",
+              "reason": "Changed code uses flask API (flask.jsonify); version pinned here: Flask==0.12.2"
+            },
+            {
+              "kind": "test",
+              "where": "tests/test_db.py:9-20",
+              "reason": "Exercises get_connection, init_schema(); re-run to verify fixes keep behaviour"
+            }
+          ],
+          "skipped_context": [
+            {
+              "kind": "iac",
+              "files": [
+                "Dockerfile",
+                "terraform/main.tf"
+              ],
+              "reason": "Not selected: no infrastructure file changed and the changed code does not reference ports, environment variables or resources they define"
+            },
+            {
+              "kind": "consumer",
+              "files": [
+                "static/app.js"
+              ],
+              "reason": "Not selected: client code does not call any changed endpoint"
+            }
+          ],
+          "notes": [
+            "Endpoint /api/invoices/{invoice_id} is not declared in openapi.yaml (undocumented endpoint, no declared security scheme)"
+          ],
+          "time_ms": {
+            "median": 274.7,
+            "runs": [
+              273.8,
+              278.0,
+              274.7
+            ],
+            "breakdown": {
+              "index": 7.3,
+              "context": 2.3,
+              "analysis": 255.4,
+              "total": 265.0
+            }
+          },
+          "scope_files": 7,
+          "out_of_scope_reported": [],
+          "change_related": 0
+        }
+      },
+      "remediation": {
+        "actionable": 22,
+        "auto_fixable": 19,
+        "verified": 19,
+        "exploits_reproduced_and_blocked": 4,
+        "rows": [
+          {
+            "finding": "SCA-VULN-DEP requirements.txt:2",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.26s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Upgrade pyyaml 5.3.1 -> 5.4 (minimum version fixing all listed advisories)."
+          },
+          {
+            "finding": "PY-CMDI reports.py:8",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": true,
+            "blocked_after": true,
+            "explanation": "Command is now passed as an argument list with shell=False, so shell metacharacters in input are not interpreted."
+          },
+          {
+            "finding": "SCA-VULN-DEP requirements.txt:1",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Upgrade flask 0.12.2 -> 2.2.5 (minimum version fixing all listed advisories)."
+          },
+          {
+            "finding": "SCA-VULN-DEP requirements.txt:3",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.04s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Upgrade requests 2.19.1 -> 2.31.0 (minimum version fixing all listed advisories)."
+          },
+          {
+            "finding": "PY-SQLI db.py:34",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+            "exploit_before": true,
+            "blocked_after": true,
+            "explanation": "Replaced string-built SQL with a parameterised query (? placeholders, 1 bound parameter(s))."
+          },
+          {
+            "finding": "PY-PATH files.py:7",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": true,
+            "blocked_after": true,
+            "explanation": "Resolve the joined path and reject anything outside the base directory (blocks ../ traversal and absolute paths)."
+          },
+          {
+            "finding": "TF-OPEN-ADMIN terraform/main.tf:8",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Admin port restricted to var.admin_cidr_blocks (defaults to the private range; set your VPN CIDR)."
+          },
+          {
+            "finding": "TF-S3-PUBLIC terraform/main.tf:21",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Bucket ACL set to private."
+          },
+          {
+            "finding": "PY-SECRET config.py:9",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "SECRET_KEY is now read from the environment; rotate the leaked value and add SECRET_KEY to .env.example."
+          },
+          {
+            "finding": "PY-SECRET config.py:10",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "DB_PASSWORD is now read from the environment; rotate the leaked value and add DB_PASSWORD to .env.example."
+          },
+          {
+            "finding": "PY-DEBUG app.py:57",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Debug mode is now opt-in via FLASK_DEBUG=1 and off by default."
+          },
+          {
+            "finding": "GEN-SECRET static/app.js:1",
+            "fixable": false,
+            "verdict": "not-verifiable",
+            "finding_removed": null,
+            "tests": "",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "No safe automatic fix for this class; follow the guidance."
+          },
+          {
+            "finding": "PY-TLS notifications.py:9",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Certificate verification re-enabled (verify=True)."
+          },
+          {
+            "finding": "PY-WEAKHASH auth.py:8",
+            "fixable": false,
+            "verdict": "not-verifiable",
+            "finding_removed": null,
+            "tests": "",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "No safe automatic fix for this class; follow the guidance."
+          },
+          {
+            "finding": "DOCKER-ROOT Dockerfile:6",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Container now runs as an unprivileged user (uid 10001)."
+          },
+          {
+            "finding": "TF-UNENCRYPTED terraform/main.tf:28",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Encryption at rest enabled."
+          },
+          {
+            "finding": "PY-EVAL utils/calc.py:5",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+            "exploit_before": true,
+            "blocked_after": true,
+            "explanation": "Replaced eval() with an AST-based arithmetic evaluator that only accepts numbers and + - * / // % operators."
+          },
+          {
+            "finding": "JS-XSS static/app.js:9",
+            "fixable": false,
+            "verdict": "not-verifiable",
+            "finding_removed": null,
+            "tests": "",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Automatic fix not applied: HTML markup is built from data: render with DOM APIs (createElement + textContent) or sanitise with DOMPurify. Fo"
+          },
+          {
+            "finding": "JS-XSS static/app.js:10",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Text is written with textContent, so the browser never parses it as HTML."
+          },
+          {
+            "finding": "SCA-VULN-DEP static/package.json:6",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Upgrade lodash 4.17.15 -> 4.17.21 (minimum version fixing all listed advisories)."
+          },
+          {
+            "finding": "PY-DESER config.py:15",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Use yaml.safe_load, which only constructs plain data types."
+          },
+          {
+            "finding": "DOCKER-LATEST Dockerfile:1",
+            "fixable": true,
+            "verdict": "verified",
+            "finding_removed": true,
+            "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+            "exploit_before": null,
+            "blocked_after": null,
+            "explanation": "Base image pinned to python:3.12-slim (review the version against your platform baseline)."
+          }
+        ]
+      },
+      "diff_remediation": {
+        "pr-101-customer-lookup-and-discounts": {
+          "actionable": 6,
+          "auto_fixable": 6,
+          "verified": 6,
+          "exploits_reproduced_and_blocked": 3,
+          "rows": [
+            {
+              "finding": "PY-SQLI db.py:49",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+              "exploit_before": true,
+              "blocked_after": true,
+              "explanation": "Replaced string-built SQL with a parameterised query (? placeholders, 1 bound parameter(s))."
+            },
+            {
+              "finding": "PY-AUTHZ app.py:39",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.03s -> 7 passed in 0.04s",
+              "exploit_before": null,
+              "blocked_after": null,
+              "explanation": "Administrative route now requires @admin_required (role check) instead of authentication only."
+            },
+            {
+              "finding": "SCA-VULN-DEP requirements.txt:4",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+              "exploit_before": null,
+              "blocked_after": null,
+              "explanation": "Upgrade pyjwt 1.5.0 -> 2.4.0 (minimum version fixing all listed advisories)."
+            },
+            {
+              "finding": "PY-CMDI reports.py:8",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.03s -> 7 passed in 0.03s",
+              "exploit_before": true,
+              "blocked_after": true,
+              "explanation": "Command is now passed as an argument list with shell=False, so shell metacharacters in input are not interpreted."
+            },
+            {
+              "finding": "SCA-VULN-DEP requirements.txt:1",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.04s -> 7 passed in 0.04s",
+              "exploit_before": null,
+              "blocked_after": null,
+              "explanation": "Upgrade flask 0.12.2 -> 2.2.5 (minimum version fixing all listed advisories)."
+            },
+            {
+              "finding": "PY-EVAL utils/calc.py:5",
+              "fixable": true,
+              "verdict": "verified",
+              "finding_removed": true,
+              "tests": "7 passed in 0.04s -> 7 passed in 0.03s",
+              "exploit_before": true,
+              "blocked_after": true,
+              "explanation": "Replaced eval() with an AST-based arithmetic evaluator that only accepts numbers and + - * / // % operators."
+            }
+          ]
+        }
+      },
+      "bandit_baseline": {
+        "available": true,
+        "raw_results": 21,
+        "by_severity": {
+          "HIGH": 4,
+          "MEDIUM": 5,
+          "LOW": 12
+        }
+      }
+    }
+  },
+  "pipeline": {
+    "repo": "acme-orders",
+    "patch": "pr-101-customer-lookup-and-discounts",
+    "seconds": 8.24,
+    "final": "passed",
+    "stages": [
+      {
+        "stage": "submit",
+        "status": "passed",
+        "title": "Code submitted: pr-101-customer-lookup-and-discounts"
+      },
+      {
+        "stage": "build",
+        "status": "passed",
+        "title": "Build"
+      },
+      {
+        "stage": "test",
+        "status": "passed",
+        "title": "Unit tests"
+      },
+      {
+        "stage": "scan",
+        "status": "passed",
+        "title": "Build-time security scan (diff mode, full-repo context)"
+      },
+      {
+        "stage": "gate",
+        "status": "failed",
+        "title": "Policy gate"
+      },
+      {
+        "stage": "feedback",
+        "status": "info",
+        "title": "Developer feedback (PR comment)"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-AUTHZ at app.py:39"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-SECRET at config.py:10"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-SECRET at config.py:9"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-SQLI at db.py:49"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-CMDI at reports.py:8"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix SCA-VULN-DEP at requirements.txt:4"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix SCA-VULN-DEP at requirements.txt:1"
+      },
+      {
+        "stage": "remediate",
+        "status": "passed",
+        "title": "Fix PY-EVAL at utils/calc.py:5"
+      },
+      {
+        "stage": "rescan",
+        "status": "passed",
+        "title": "Re-scan of remediated change"
+      },
+      {
+        "stage": "gate",
+        "status": "passed",
+        "title": "Policy gate (after remediation)"
+      },
+      {
+        "stage": "feedback",
+        "status": "info",
+        "title": "Updated PR comment"
+      },
+      {
+        "stage": "deploy",
+        "status": "passed",
+        "title": "Deployed to staging (simulated)"
+      },
+      {
+        "stage": "done",
+        "status": "passed",
+        "title": "Pipeline finished"
+      }
+    ]
+  }
+}

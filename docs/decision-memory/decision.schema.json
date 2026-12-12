@@ -1,0 +1,315 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://contextguard.local/schemas/decision.json",
+  "title": "ContextGuard reviewed decision",
+  "description": "One immutable row of the decision memory, as returned by GET /api/decisions. Decisions never suppress findings by themselves.",
+  "type": "object",
+  "required": [
+    "id",
+    "finding_fingerprint",
+    "rule_id",
+    "pattern",
+    "disposition",
+    "reviewer",
+    "created_at",
+    "action"
+  ],
+  "properties": {
+    "id": {
+      "type": "integer"
+    },
+    "finding_fingerprint": {
+      "type": "string",
+      "description": "sha1(match_key + normalised snippet) - identifies the exact finding"
+    },
+    "match_key": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "rule|file|symbol|anchor - stable across line shifts"
+    },
+    "rule_id": {
+      "type": "string"
+    },
+    "repo": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "file": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "symbol": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "line": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "snippet": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "pattern": {
+      "type": "object",
+      "description": "Structural signature used for similarity (never for suppression)",
+      "properties": {
+        "rule_id": {
+          "type": "string"
+        },
+        "sink": {
+          "type": "string"
+        },
+        "construction": {
+          "type": "string"
+        },
+        "sanitizers": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "reachability": {
+          "type": "string"
+        },
+        "shape": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "kind": {
+          "enum": [
+            "finding",
+            "historical"
+          ]
+        },
+        "signals": {
+          "type": "array",
+          "description": "Historical precedents: evidence signals used for similarity (0.6 + 0.4 x fraction matched; threshold 0.8)"
+        }
+      }
+    },
+    "disposition": {
+      "enum": [
+        "true_positive",
+        "false_positive",
+        "needs_context",
+        "non_actionable",
+        "accepted_risk",
+        "mitigated",
+        "fixed",
+        "needs_more_info"
+      ]
+    },
+    "comment": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "evidence": {
+      "type": "object",
+      "properties": {
+        "claims": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": [
+              "type"
+            ],
+            "properties": {
+              "type": {
+                "enum": [
+                  "sanitizer",
+                  "not_reachable_from_user_input",
+                  "reachability_level",
+                  "path_glob",
+                  "max_severity"
+                ]
+              },
+              "value": {}
+            }
+          }
+        }
+      },
+      "description": "Machine-checkable reasons the reviewer relied on; re-checked on every scan (failure => 'conflicting')"
+    },
+    "scope": {
+      "type": "object",
+      "properties": {
+        "repos": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "paths": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "systems": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "Other systems the decision was made for (historical precedents): out_of_scope here"
+        }
+      }
+    },
+    "reviewer": {
+      "type": "string"
+    },
+    "created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "valid_until": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "format": "date"
+    },
+    "action": {
+      "enum": [
+        "recorded",
+        "confirmed_prior",
+        "rejected_prior",
+        "reclassified",
+        "seeded"
+      ]
+    },
+    "supersedes_id": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "related_prior_id": {
+      "type": [
+        "integer",
+        "null"
+      ]
+    },
+    "source_scan_id": {
+      "type": [
+        "string",
+        "null"
+      ]
+    },
+    "superseded": {
+      "type": "boolean"
+    },
+    "approval_status": {
+      "enum": [
+        "approved",
+        "pending"
+      ],
+      "description": "'pending' = historical record not yet verified; surfaced as not_approved, never honoured"
+    },
+    "external_id": {
+      "type": [
+        "string",
+        "null"
+      ],
+      "description": "Id of an imported historical record (e.g. HIST-003); unique"
+    },
+    "source": {
+      "type": "string",
+      "description": "'engineer' or 'historical_findings.csv'"
+    },
+    "second_approval": {
+      "type": "object",
+      "description": "Maker != checker: the latest approval by a person other than the reviewer. Only 'approved' lets the gate honour an exception (when policy.yaml exceptions.require_second_approver is true).",
+      "required": [
+        "state"
+      ],
+      "properties": {
+        "state": {
+          "enum": [
+            "awaiting",
+            "approved",
+            "rejected"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "at": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      }
+    }
+  },
+  "$defs": {
+    "surfaced_match": {
+      "description": "Attached to a finding when a prior decision is relevant (finding.memory[])",
+      "type": "object",
+      "properties": {
+        "decision": {
+          "$ref": "#"
+        },
+        "similarity": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1
+        },
+        "match_type": {
+          "enum": [
+            "exact",
+            "same-location",
+            "similar-pattern"
+          ]
+        },
+        "applicability": {
+          "enum": [
+            "applicable",
+            "not_approved",
+            "expired",
+            "out_of_scope",
+            "conflicting"
+          ]
+        },
+        "reasons": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "requires_confirmation": {
+          "const": true
+        },
+        "queue": {
+          "enum": [
+            "awaiting_confirmation",
+            "human_review"
+          ]
+        },
+        "suggested_action": {
+          "type": "string"
+        }
+      }
+    }
+  }
+}
