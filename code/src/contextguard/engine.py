@@ -46,6 +46,7 @@ def scan_files(root: str, index: RepoIndex | None = None, scope: set[str] | None
     meta = {"files_scanned": len(files), "files_total": len(index.files), "loc_scanned": loc,
             "index_ms": round(t_index * 1000, 1), "analysis_ms": round((time.perf_counter() - t0) * 1000, 1),
             "scanners": scanners, "analyzer_errors": errors, "parse_errors": index.parse_errors,
+            "excluded": {"patterns": index.exclude_patterns, "files": len(index.excluded_files)},
             "dependency_inventory": sca.inventory_notes(root, index.files),
             "languages": sorted({generic.language_of(f) for f in files if not is_test_path(f)} - {"text", "json"})}
     return out, meta

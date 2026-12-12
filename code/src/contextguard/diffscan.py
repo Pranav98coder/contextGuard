@@ -17,7 +17,7 @@ from .diffparse import FileDiff, parse_diff
 from .engine import scan_files
 from .models import (ST_EXPOSED, ST_MODIFIED, ST_NEW, ST_NON_ACTIONABLE, ST_PRE_RELEVANT, ST_PRE_UNRELATED, ST_RESOLVED,
                      Finding)
-from .pyindex import RepoIndex
+from .pyindex import REPO_CONFIG, RepoIndex
 
 
 def _region(f: Finding, index: RepoIndex) -> tuple[int, int]:
@@ -105,7 +105,8 @@ def analyze_diff(base_dir: str, head_dir: str, patch_text: str, budget_lines: in
     diff = parse_diff(patch_text)
     if not diff:
         raise ValueError("The diff is empty or could not be parsed")
-    head_ix, base_ix = RepoIndex(head_dir), RepoIndex(base_dir)
+    # exclusions come from the base tree: a change cannot exclude its own code
+    head_ix, base_ix = RepoIndex(head_dir, config_root=base_dir), RepoIndex(base_dir)
     t_index = time.perf_counter()
     ctx = build_context(head_ix, base_ix, diff, budget_lines)
     t_ctx = time.perf_counter()
@@ -124,6 +125,7 @@ def analyze_diff(base_dir: str, head_dir: str, patch_text: str, budget_lines: in
         "context": {"items": [i.to_dict() for i in ctx["items"]], "skipped": ctx["skipped"], "notes": ctx["notes"], "stats": ctx["stats"]},
         "findings": findings,
         "meta": {**head_meta, "scope_files": sorted(scope),
+                 "repo_config_changed": REPO_CONFIG in diff,
                  "timing_ms": {"index": round((t_index - t0) * 1000, 1), "context": round((t_ctx - t_index) * 1000, 1),
                                "analysis": round((t_end - t_ctx) * 1000, 1), "total": round((t_end - t0) * 1000, 1)}},
     }

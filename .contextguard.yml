@@ -1,0 +1,5 @@
+# ContextGuard settings for THIS repository (read from the base branch for pull requests, so a change can never
+# exclude its own code). Every scan reports how many files were excluded and by which pattern.
+exclude_paths:
+  # deliberately vulnerable synthetic fixture used by the tests and demos (fake credentials only)
+  - code/src/sample_data/**

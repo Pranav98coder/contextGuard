@@ -6,6 +6,7 @@ even in diff mode: it is the repository context used for reachability and contex
 from __future__ import annotations
 
 import ast
+import fnmatch
 import os
 import re
 from dataclasses import dataclass, field
@@ -32,6 +33,33 @@ def iter_repo_files(root: str) -> list[str]:
                 continue
             out.append(os.path.relpath(os.path.join(dirpath, fn), root).replace(os.sep, "/"))
     return out
+
+
+REPO_CONFIG = ".contextguard.yml"
+
+
+def load_repo_config(root: str) -> dict:
+    """Optional per-repository settings (.contextguard.yml at the repository root):
+
+        exclude_paths:            # glob patterns, relative to the root, e.g. deliberately vulnerable test fixtures
+          - code/src/sample_data/**
+
+    Diff scans read this file from the BASE tree, so a change cannot exclude its own code: an edited exclusion list
+    only takes effect after it has been reviewed and merged. Every scan reports what was excluded."""
+    path = os.path.join(root, REPO_CONFIG)
+    if not os.path.isfile(path):
+        return {"exclude_paths": []}
+    import yaml
+    with open(path, encoding="utf-8") as fh:
+        cfg = yaml.safe_load(fh) or {}
+    pats = cfg.get("exclude_paths") or [] if isinstance(cfg, dict) else None
+    if not isinstance(pats, list) or not all(isinstance(p, str) and p.strip() for p in pats):
+        raise ValueError(f"{REPO_CONFIG}: exclude_paths must be a list of glob patterns")
+    return {"exclude_paths": [p.strip().lstrip("./") for p in pats]}
+
+
+def is_excluded(rel: str, patterns: list[str]) -> bool:
+    return any(fnmatch.fnmatch(rel, p) or (p.endswith("/**") and rel.startswith(p[:-2])) for p in patterns)
 
 
 def is_test_path(rel: str) -> bool:
@@ -131,9 +159,13 @@ class ModuleInfo:
 
 
 class RepoIndex:
-    def __init__(self, root: str):
+    def __init__(self, root: str, config_root: str | None = None):
+        """config_root: where .contextguard.yml is read from (a diff scan passes the base tree)."""
         self.root = os.path.abspath(root)
-        self.files = iter_repo_files(self.root)
+        self.exclude_patterns = load_repo_config(config_root or self.root)["exclude_paths"]
+        listed = iter_repo_files(self.root)
+        self.excluded_files = [f for f in listed if is_excluded(f, self.exclude_patterns)]
+        self.files = [f for f in listed if not is_excluded(f, self.exclude_patterns)]
         self.modules: dict[str, ModuleInfo] = {}
         self.by_file: dict[str, ModuleInfo] = {}
         self.functions: dict[str, FuncInfo] = {}

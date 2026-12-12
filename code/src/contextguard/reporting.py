@@ -27,7 +27,8 @@ def sarif(scan: dict) -> dict:
     return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
             "runs": [{"tool": {"driver": {"name": "ContextGuard", "version": "1.0.0", "rules": list(rules.values())}}, "results": results,
                       "properties": {"gate": {k: scan.get("gate", {}).get(k) for k in
-                                              ("status", "passed", "policy", "policy_version", "policy_sha256")}}}]}
+                                              ("status", "passed", "policy", "policy_version", "policy_sha256")},
+                                     "excluded": (scan.get("meta") or {}).get("excluded")}}]}
 
 
 def pr_comment(scan: dict, max_items: int = 12) -> str:
@@ -36,6 +37,13 @@ def pr_comment(scan: dict, max_items: int = 12) -> str:
     lines = [f"## {icon} ContextGuard security review - {gate['summary']}", ""]
     for r in gate.get("incomplete", []):
         lines.append(f"> ⚠️ Analyzer failed, results are partial: `{r}`")
+    meta = scan.get("meta") or {}
+    exc = meta.get("excluded") or {}
+    if exc.get("patterns"):
+        lines.append(f"> {exc.get('files', 0)} file(s) not analysed, excluded by `.contextguard.yml`: "
+                     + ", ".join(f"`{p}`" for p in exc["patterns"]))
+    if meta.get("repo_config_changed"):
+        lines.append("> ⚠️ This change edits `.contextguard.yml`; its exclusions apply only after it is reviewed and merged.")
     if gate.get("incomplete"):
         lines.append("")
     s = scan.get("summary", {}).get("by_status", {})
