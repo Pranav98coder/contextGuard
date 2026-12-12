@@ -51,6 +51,7 @@ export function Gate({ gate }) {
       <span>{gate.summary}</span>
       {gate.incomplete?.map((r) => <span key={r} className="small">analyzer failed: {r}</span>)}
       {gate.exceptions?.length > 0 && <span className="muted">{gate.exceptions.length} honoured engineer decision(s)</span>}
+      {gate.policy_version != null && <span className="muted small" data-testid="gate-policy" title={`sha256 ${gate.policy_sha256}`}>policy {gate.policy} v{gate.policy_version}</span>}
     </div>
   );
 }

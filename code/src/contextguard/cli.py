@@ -22,7 +22,8 @@ def _print_scan(scan: dict, limit: int) -> None:
         c = COLORS.get(f["severity"], "") if tty else ""
         print(f"  {c}{f['severity']:8}{RESET if tty else ''} {f['status']:26} {f['rule_id']:13} {f['location']:28} {f['title'][:60]}")
     g = scan["gate"]
-    print(f"\n  Policy gate: {g['summary']}")
+    pv = f"  [policy {g.get('policy')} v{g.get('policy_version')}, sha256 {str(g.get('policy_sha256'))[:12]}]" if g.get("policy_version") else ""
+    print(f"\n  Policy gate: {g['summary']}{pv}")
     for r in g.get("incomplete", []):
         print(f"    ⚠ analyzer failed: {r}")
     for b in g["blocking"]:

@@ -104,6 +104,7 @@ def _deploy(svc, scan, head, t0):
         shutil.rmtree(dest)
     shutil.copytree(head, dest)
     manifest = {"deployed_at": now(), "environment": "staging (simulated)", "scan_id": scan["id"], "gate": scan["gate"]["summary"],
+                "policy": {k: scan["gate"].get(k) for k in ("policy", "policy_version", "policy_sha256")},
                 "open_findings_by_severity": scan["summary"]["by_severity"], "tests": t.get("summary")}
     with open(os.path.join(dest, "DEPLOYMENT_MANIFEST.json"), "w") as fh:
         json.dump(manifest, fh, indent=2)

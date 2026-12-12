@@ -275,7 +275,8 @@ class Service:
                   "findings": findings, "summary": self._summarise(findings)}
         result["gate"] = policy.evaluate(findings, meta=meta)
         self.store.save_scan(result)
-        self.store.audit(actor, f"scan.{mode}", sid, summary=f"{result['summary']['total']} findings; gate {'passed' if result['gate']['passed'] else 'FAILED'}")
+        self.store.audit(actor, f"scan.{mode}", sid, summary=f"{result['summary']['total']} findings; gate {result['gate'].get('status', 'passed' if result['gate']['passed'] else 'failed').upper()}",
+                         policy={k: result["gate"].get(k) for k in ("policy", "policy_version", "policy_sha256")})
         return result
 
     def refresh(self, scan_id: str) -> dict:

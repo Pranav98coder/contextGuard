@@ -25,7 +25,9 @@ def sarif(scan: dict) -> dict:
                            "priority": f["priority"], "status": f["status"]},
         })
     return {"$schema": "https://json.schemastore.org/sarif-2.1.0.json", "version": "2.1.0",
-            "runs": [{"tool": {"driver": {"name": "ContextGuard", "version": "1.0.0", "rules": list(rules.values())}}, "results": results}]}
+            "runs": [{"tool": {"driver": {"name": "ContextGuard", "version": "1.0.0", "rules": list(rules.values())}}, "results": results,
+                      "properties": {"gate": {k: scan.get("gate", {}).get(k) for k in
+                                              ("status", "passed", "policy", "policy_version", "policy_sha256")}}}]}
 
 
 def pr_comment(scan: dict, max_items: int = 12) -> str:
@@ -60,6 +62,8 @@ def pr_comment(scan: dict, max_items: int = 12) -> str:
     resolved = [f for f in scan["findings"] if f["status"] == "resolved"]
     if resolved:
         lines.append(f"\n🎉 Resolved by this change: " + ", ".join(f"{f['rule_id']} `{f['location']}`" for f in resolved))
+    if gate.get("policy_version") is not None:
+        lines.append(f"\n<sub>Policy `{gate.get('policy')}` v{gate['policy_version']} · sha256 `{gate['policy_sha256'][:12]}`</sub>")
     return "\n".join(lines)
 
 

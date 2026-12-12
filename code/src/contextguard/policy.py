@@ -1,6 +1,9 @@
 """Policy gate: blocks promotion of builds with critical/high findings (configurable, YAML policy-as-code)."""
 from __future__ import annotations
 
+import hashlib
+import json
+
 import yaml
 
 from .settings import POLICY_FILE
@@ -8,7 +11,27 @@ from .settings import POLICY_FILE
 
 def load_policy(path: str | None = None) -> dict:
     with open(path or POLICY_FILE, encoding="utf-8") as fh:
-        return yaml.safe_load(fh)
+        pol = yaml.safe_load(fh)
+    validate(pol)
+    return pol
+
+
+def validate(pol) -> None:
+    """Refuse a malformed policy instead of silently gating with defaults."""
+    if not isinstance(pol, dict):
+        raise ValueError("policy must be a mapping")
+    if not isinstance(pol.get("version"), int) or pol["version"] < 1:
+        raise ValueError("policy.version must be a positive integer (bump it on every change)")
+    b = pol.get("block")
+    if not isinstance(b, dict) or not b.get("severities") or not b.get("statuses"):
+        raise ValueError("policy.block needs non-empty 'severities' and 'statuses'")
+
+
+def fingerprint(pol: dict) -> dict:
+    """Which policy produced a verdict: name, version and a SHA-256 of its effective content (canonical JSON,
+    so comments and formatting do not change it, but any rule change does)."""
+    body = json.dumps(pol, sort_keys=True, separators=(",", ":"), default=str)
+    return {"name": pol.get("name"), "version": pol.get("version"), "sha256": hashlib.sha256(body.encode()).hexdigest()}
 
 
 def incomplete_reasons(meta: dict | None, policy: dict) -> list[str]:
@@ -49,5 +72,6 @@ def evaluate(findings: list[dict], policy: dict | None = None, meta: dict | None
         status, summary = "failed", f"FAILED - {len(blocking)} blocking finding(s) (critical/high, change-related or relevant)"
     else:
         status, summary = "passed", "PASSED - build may be promoted"
-    return {"policy": policy.get("name"), "status": status, "passed": status == "passed", "blocking": blocking,
+    fp = fingerprint(policy)
+    return {"policy": fp["name"], "policy_version": fp["version"], "policy_sha256": fp["sha256"], "status": status, "passed": status == "passed", "blocking": blocking,
             "warnings": warnings, "exceptions": exceptions, "incomplete": incomplete, "summary": summary}
