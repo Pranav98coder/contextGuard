@@ -178,7 +178,8 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   Engine errors never block a push (the CI gate is the backstop). The installer honours `core.hooksPath`, refuses to
   overwrite a hook it did not write unless `--force` (which keeps a backup), and keeps its data in `.contextguard/`,
   excluded through `.git/info/exclude`.
-* **VS Code extension** (`code/integrations/vscode/`): runs the local engine on save, shows findings as diagnostics with
+* **VS Code extension** (`code/integrations/vscode/`): runs the local engine on demand (**Scan my changes**) and
+  reloads automatically whenever the hook writes a new result; shows findings as diagnostics with
   the evidence and status, a gate status-bar item, a quick fix that calls `contextguard fix` (the patch is applied only
   if it was verified and the file is unchanged; it is left unsaved for review) and a command to install the hook.
 * **CI security gate** (`.github/workflows/security-gate.yml`): on every pull request it runs the diff scan with the

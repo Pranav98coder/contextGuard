@@ -11,7 +11,7 @@
 | **Slow fixing** | Tickets bounce between AppSec and developers. | Ready patches are verified by a re-scan, the repository's own tests and an exploit probe before a human reviews them. On `candidate-b`, all 3 blocking findings were fixed and the build deployed in about 16–18 s. |
 | **Audit effort** | Evidence is scattered across tools and chats. | Append-only decision history, a hash-chained audit log anyone can verify, the policy version on every verdict, SARIF, the PR comment and an OWASP-mapped report all come from the same run. |
 | **Rubber-stamped exceptions** | One person can mark a finding "accepted" and ship. | Maker ≠ checker: an exception only counts for the gate after a second, different person approves it. |
-| **Feedback comes too late** | Developers learn about issues days after writing the code. | The same engine runs in the editor on save, on `git push` and on the pull request, with identical results. |
+| **Feedback comes too late** | Developers learn about issues days after writing the code. | The same engine runs in the editor, on `git push` and on the pull request, with identical results. |
 
 ## Measured
 
