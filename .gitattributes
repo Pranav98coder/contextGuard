@@ -1,0 +1,6 @@
+* text=auto eol=lf
+*.patch -text
+*.diff -text
+*.zip binary
+*.png binary
+*.vsix binary

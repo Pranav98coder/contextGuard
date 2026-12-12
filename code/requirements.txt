@@ -1,0 +1,25 @@
+# Pinned to exact versions so every laptop and the Docker image get the same build.
+# Install with: pip install -r code/requirements.txt -c code/constraints.txt
+# Versions are pinned to the set verified by the test suite; every package here is imported
+# by the app or needed to verify fixes. Licences: docs/DEPENDENCIES_AND_LICENSES.md.
+
+# --- Web app / API (FastAPI + Uvicorn serve the React UI and the REST/SSE API) ---
+fastapi==0.165.1
+uvicorn==0.55.0
+pydantic==2.14.4
+PyYAML==6.0.4                 # policy file (code/src/contextguard/data/policy.yaml)
+
+# --- Second scanner, correlated with the built-in analyzers ---
+bandit==1.9.4
+
+# --- LLM explainer, optional (local Ollama over HTTP; offline mock by default) and FastAPI TestClient ---
+httpx==0.29.0
+
+# --- Runtime deps of the scanned atlas-order-services repo ---
+# Needed so remediation verification can run that repository's own pytest suite inside the image.
+SQLAlchemy==2.1.9
+pydantic-settings==2.16.4
+email-validator==2.4.0
+
+# --- Testing (must be in the image) ---
+pytest==9.1.1

@@ -1,0 +1,25 @@
+.env
+__pycache__/
+*.pyc
+node_modules/
+.venv/
+venv/
+dist/
+build/
+target/
+.DS_Store
+.vscode/
+
+# ContextGuard runtime data (scans, SQLite decision memory, extracted archives, deployments)
+/.data/
+/data/
+*.db
+.pytest_cache/
+code/test/e2e/test-results/
+code/test/e2e/playwright-report/
+
+# repository archives are supplied locally and never committed
+/repo-archives/*
+!/repo-archives/README.md
+# local scan output written by the pre-push hook / editor extension
+.contextguard/
