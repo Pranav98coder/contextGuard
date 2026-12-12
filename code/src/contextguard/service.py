@@ -19,7 +19,7 @@ from .models import ALL_STATUSES, SEVERITY_ORDER
 from .pyindex import iter_repo_files
 from .remediation import propose_fix
 from .history import find_csv, import_historical
-from .settings import CONTEXT_BUDGET, DATA_DIR, DEFAULT_REPO, MAX_UPLOAD_MB, REPO_ARCHIVES_DIR, SAMPLES_DIR
+from .settings import CONTEXT_BUDGET, DATA_DIR, DEFAULT_REPO, MAX_UPLOAD_MB, MAX_WORKSPACES, REPO_ARCHIVES_DIR, SAMPLES_DIR
 from .store import Store, now
 from .verify import verify_fix
 
@@ -183,7 +183,18 @@ class Service:
 
     # ------------------------------------------------------------------ scans
     def _new_id(self, mode):
+        self._prune_workspaces()
         return f"{mode}-{dt.datetime.now():%Y%m%d-%H%M%S}-{secrets.token_hex(2)}"
+
+    def _prune_workspaces(self) -> None:
+        """With CG_MAX_WORKSPACES=N keep only the newest N-1 scan workspaces before creating a new one."""
+        if MAX_WORKSPACES <= 0:
+            return
+        base = os.path.join(self.data_dir, "workspaces")
+        ws = sorted((d for d in os.listdir(base) if os.path.isdir(os.path.join(base, d))),
+                    key=lambda d: os.path.getmtime(os.path.join(base, d)))
+        for d in ws[:max(0, len(ws) - (MAX_WORKSPACES - 1))]:
+            shutil.rmtree(os.path.join(base, d), ignore_errors=True)
 
     def _ws(self, sid, part=""):
         return os.path.join(self.data_dir, "workspaces", sid, part)
@@ -338,6 +349,22 @@ class Service:
         self.store.audit(actor, "remediation.applied", scan_id, fp, summary=f"{f['rule_id']} {f['location']} patched", patch=out["proposal"]["patch"])
         out["applied"] = True
         return out
+
+    def editor_fix(self, scan_id: str, fp: str) -> dict:
+        """Propose + verify a fix and return it with before/after file contents, so an editor can show the diff and
+        apply it only if the file on disk still matches `before`. Nothing is written to the developer's files here."""
+        out = self.verify(scan_id, fp, actor="editor")
+        prop, v = out["proposal"], out["verification"]
+        head = self._ws(scan_id, "head")
+        files = {}
+        for rel, after in prop.get("files", {}).items():
+            p = os.path.join(head, rel)
+            before = open(p, encoding="utf-8").read() if os.path.exists(p) else ""
+            files[rel] = {"before": before, "after": after}
+        return {"scan_id": scan_id, "fingerprint": fp, "fixable": bool(prop.get("fixable")),
+                "verified": v.get("verdict") == "verified", "verdict": v.get("verdict"), "explanation": prop.get("explanation", ""),
+                "guidance": prop.get("guidance", ""), "patch": prop.get("patch", ""), "files": files,
+                "reasons": v.get("reasons", [])}
 
     def workspace_patch(self, scan_id: str) -> str:
         """Everything applied to the workspace so far (the remediation patch to commit)."""

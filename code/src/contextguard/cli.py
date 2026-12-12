@@ -70,6 +70,15 @@ def main(argv=None) -> int:
     sm = sub.add_parser("memory", help="decision memory: list | history <id>")
     sm.add_argument("action", choices=["list", "history"])
     sm.add_argument("id", nargs="?", type=int)
+    sh = sub.add_parser("install-hooks", help="install the git pre-push (and optionally pre-commit) hook into a repository")
+    sh.add_argument("repo", nargs="?", default=".")
+    sh.add_argument("--base", default="origin/main", help="branch a new branch is compared against (default origin/main)")
+    sh.add_argument("--pre-commit", action="store_true", help="also install the pre-commit hook (scans staged changes)")
+    sh.add_argument("--force", action="store_true", help="replace a hook ContextGuard did not write (it is backed up)")
+    sx = sub.add_parser("fix", help="propose and verify a fix for one finding of a stored scan; prints JSON for editors")
+    sx.add_argument("scan_id")
+    sx.add_argument("fingerprint")
+    sx.add_argument("--json", help="write the result here instead of stdout")
     sa = sub.add_parser("audit", help="audit log: verify (recompute the hash chain; exit 1 if tampered)")
     sa.add_argument("action", choices=["verify"])
     ss = sub.add_parser("serve", help="start the API + UI")
@@ -77,6 +86,13 @@ def main(argv=None) -> int:
     ss.add_argument("--port", type=int, default=int(os.environ.get("CG_PORT") or os.environ.get("APP_PORT") or "8080"))
     args = p.parse_args(argv)
 
+    if args.cmd == "install-hooks":
+        from .hooks import install
+        kinds = ("pre-push", "pre-commit") if args.pre_commit else ("pre-push",)
+        res = install(args.repo, kinds, base=args.base, force=args.force)
+        for r in res:
+            print(f"{r['hook']}: {r['action']} -> {r['path']}" + (f"\n  {r['reason']}" if r.get("reason") else ""))
+        return 1 if any(r["action"] == "refused" for r in res) else 0
     if args.cmd == "serve":
         import uvicorn
         uvicorn.run("contextguard.api:app", host=args.host, port=args.port)
@@ -91,6 +107,15 @@ def main(argv=None) -> int:
             print(f"#{d['id']:<3} {d['created_at'][:19]} {d['action']:16} {d['disposition']:15} {d['rule_id']:13} {d['file']}  by {d['reviewer']}"
                   f"{'  supersedes #' + str(d['supersedes_id']) if d['supersedes_id'] else ''}"
                   f"{'  related #' + str(d['related_prior_id']) if d['related_prior_id'] else ''}")
+        return 0
+    if args.cmd == "fix":
+        out = svc.editor_fix(args.scan_id, args.fingerprint)
+        text = json.dumps(out, indent=2, default=str)
+        if args.json:
+            with open(args.json, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        else:
+            print(text)
         return 0
     if args.cmd == "audit":
         v = svc.store.verify_audit_chain()
