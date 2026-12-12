@@ -221,6 +221,12 @@ def audit(limit: int = 200):
     return svc().store.audit_log(min(limit, 1000))
 
 
+@app.get("/api/audit/verify")
+def audit_verify():
+    """Recompute the audit hash chain; ok=false names the first tampered entry."""
+    return svc().store.verify_audit_chain()
+
+
 @app.get("/api/pipeline/run")
 def run_pipeline(repo: str | None = None, patch: str | None = None, remediate: bool = True):
     """Server-sent events: one event per pipeline stage (real-time developer feedback)."""

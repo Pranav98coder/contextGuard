@@ -29,6 +29,7 @@ export const api = {
   queue: () => req("GET", "/api/decisions/review-queue"),
   history: (id) => req("GET", `/api/decisions/${id}/history`),
   audit: () => req("GET", "/api/audit"),
+  auditVerify: () => req("GET", "/api/audit/verify"),
   meta: () => req("GET", "/api/meta"),
   upload: async (name, file) => {
     const res = await fetch(`/api/repos/upload?name=${encodeURIComponent(name)}`, {

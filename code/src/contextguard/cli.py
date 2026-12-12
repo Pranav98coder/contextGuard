@@ -67,6 +67,8 @@ def main(argv=None) -> int:
     sm = sub.add_parser("memory", help="decision memory: list | history <id>")
     sm.add_argument("action", choices=["list", "history"])
     sm.add_argument("id", nargs="?", type=int)
+    sa = sub.add_parser("audit", help="audit log: verify (recompute the hash chain; exit 1 if tampered)")
+    sa.add_argument("action", choices=["verify"])
     ss = sub.add_parser("serve", help="start the API + UI")
     ss.add_argument("--host", default=(os.environ.get("CG_HOST") or "0.0.0.0"))
     ss.add_argument("--port", type=int, default=int(os.environ.get("CG_PORT") or os.environ.get("APP_PORT") or "8080"))
@@ -87,6 +89,14 @@ def main(argv=None) -> int:
                   f"{'  supersedes #' + str(d['supersedes_id']) if d['supersedes_id'] else ''}"
                   f"{'  related #' + str(d['related_prior_id']) if d['related_prior_id'] else ''}")
         return 0
+    if args.cmd == "audit":
+        v = svc.store.verify_audit_chain()
+        if v["ok"]:
+            legacy = f" ({v['legacy_unchained']} legacy unchained)" if v["legacy_unchained"] else ""
+            print(f"audit chain OK: {v['checked']} entries verified{legacy}; head {v['head']}")
+            return 0
+        print(f"audit chain BROKEN at entry #{v['first_bad_id']}: {v['reason']}", file=sys.stderr)
+        return 1
     if args.cmd == "pipeline":
         ok = False
         for ev in pipeline.run(svc, args.repo, args.patch, auto_remediate=not args.no_remediate):

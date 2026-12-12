@@ -4,12 +4,14 @@ import { api } from "../api.js";
 export default function AuditPage() {
   const [audit, setAudit] = useState([]);
   const [scans, setScans] = useState([]);
+  const [chain, setChain] = useState(null);
   const [token, setToken] = useState(localStorage.getItem("cg_token") || "");
-  useEffect(() => { api.audit().then(setAudit).catch(() => {}); api.scans().then(setScans).catch(() => {}); }, []);
+  useEffect(() => { api.audit().then(setAudit).catch(() => {}); api.scans().then(setScans).catch(() => {});
+    api.auditVerify().then(setChain).catch(() => {}); }, []);
   return (
     <div>
       <h1>Audit trail & reports</h1>
-      <p className="lead">Append-only audit log of scans, decisions, remediations and deployments. Each scan exports SARIF (IDE / code scanning),
+      <p className="lead">Append-only, hash-chained audit log of scans, decisions, remediations and deployments. Each scan exports SARIF (IDE / code scanning),
         a PR comment and a traceability report with the OWASP compliance view.</p>
       <div className="card">
         <h3>Scans</h3>
@@ -21,6 +23,9 @@ export default function AuditPage() {
       </div>
       <div className="card">
         <h3>Audit log</h3>
+        {chain && <p data-testid="audit-chain" className={chain.ok ? "small" : "small error"}>
+          {chain.ok ? `✔ Hash chain intact: ${chain.checked} entries verified · head ${chain.head.slice(0, 16)}…`
+                    : `⛔ Hash chain broken at entry #${chain.first_bad_id}: ${chain.reason}`}</p>}
         <table className="findings" data-testid="audit-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead>
           <tbody>{audit.map((a) => <tr key={a.id}><td className="small">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.actor}</td><td><b>{a.action}</b></td><td className="small">{a.details.summary}</td></tr>)}</tbody></table>
       </div>
