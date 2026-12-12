@@ -15,14 +15,16 @@ def evaluate(findings: list[dict], policy: dict | None = None) -> dict:
     policy = policy or load_policy()
     b, w = policy["block"], policy.get("warn", {})
     honour = set(policy.get("exceptions", {}).get("honour_dispositions", []))
+    second = bool(policy.get("exceptions", {}).get("require_second_approver", False))
     blocking, warnings, exceptions = [], [], []
     for f in findings:
         if f["status"] in b["statuses"] and f["severity"] in b["severities"] and f["confidence"] >= b.get("min_confidence", 0):
             rev = f.get("review") or {}
-            if rev.get("state") == "reviewed" and rev.get("disposition") in honour:
+            if rev.get("state") == "reviewed" and rev.get("disposition") in honour and (not second or rev.get("approved_by")):
                 exceptions.append({"fingerprint": f["fingerprint"], "finding": f"{f['rule_id']} {f['location']}",
                                    "decision_id": rev.get("decision_id"), "disposition": rev.get("disposition"),
-                                   "valid_until": rev.get("valid_until")})
+                                   "valid_until": rev.get("valid_until"), "reviewer": rev.get("reviewer"),
+                                   "approved_by": rev.get("approved_by")})
                 continue
             blocking.append({"fingerprint": f["fingerprint"], "rule_id": f["rule_id"], "title": f["title"], "severity": f["severity"],
                              "status": f["status"], "location": f["location"], "confidence": f["confidence"]})

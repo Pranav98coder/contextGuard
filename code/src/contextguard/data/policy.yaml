@@ -16,3 +16,5 @@ exceptions:
   # Only decisions recorded/confirmed by an engineer for the EXACT finding, still valid, in scope and whose
   # evidence still holds are honoured. Similar-pattern matches never change the gate outcome.
   honour_dispositions: [false_positive, accepted_risk, mitigated]
+  # Maker != checker: such a decision is honoured only after a second, different person approved it.
+  require_second_approver: true

@@ -10,6 +10,9 @@
 * Historical records (e.g. participant_reference/historical_findings.csv) are imported as *precedents*: they
   keep the source id (HIST-003), their system alias as scope and their verification status. A record that
   is still `pending_engineer_confirmation` is `not_approved` and can never be applied without review.
+* Maker != checker: a decision that would change the gate (e.g. false_positive, accepted_risk) only counts once a
+  second, different person has approved it. Approvals are their own append-only table; the person who recorded a
+  decision can never approve it, and a later rejection withdraws an earlier approval.
 """
 from __future__ import annotations
 
@@ -63,7 +66,25 @@ CREATE TRIGGER IF NOT EXISTS decisions_append_only_u BEFORE UPDATE ON decisions
 BEGIN SELECT RAISE(ABORT, 'decision memory is append-only'); END;
 CREATE TRIGGER IF NOT EXISTS decisions_append_only_d BEFORE DELETE ON decisions
 BEGIN SELECT RAISE(ABORT, 'decision memory is append-only'); END;
+CREATE TABLE IF NOT EXISTS approvals (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    decision_id INTEGER NOT NULL REFERENCES decisions(id),
+    approver    TEXT NOT NULL,
+    verdict     TEXT NOT NULL CHECK (verdict IN ('approved','rejected')),
+    comment     TEXT,
+    created_at  TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_approvals_decision ON approvals(decision_id);
+CREATE TRIGGER IF NOT EXISTS approvals_append_only_u BEFORE UPDATE ON approvals
+BEGIN SELECT RAISE(ABORT, 'approvals are append-only'); END;
+CREATE TRIGGER IF NOT EXISTS approvals_append_only_d BEFORE DELETE ON approvals
+BEGIN SELECT RAISE(ABORT, 'approvals are append-only'); END;
 """
+
+
+def same_person(a: str | None, b: str | None) -> bool:
+    norm = lambda s: re.sub(r"\s+", " ", (s or "")).strip().casefold()
+    return bool(norm(a)) and norm(a) == norm(b)
 
 
 def _jaccard(a, b) -> float:
@@ -119,11 +140,53 @@ class DecisionMemory:
             self.conn.commit()
             return self.get(cur.lastrowid)
 
+    def approve(self, decision_id: int, approver: str, verdict: str = "approved", comment: str = "",
+                created_at: str | None = None) -> dict:
+        """Second-person approval (or rejection) of a decision. Never by the person who recorded it."""
+        d = self.get(decision_id)
+        if not d:
+            raise LookupError(f"decision {decision_id} not found")
+        if verdict not in ("approved", "rejected"):
+            raise ValueError("verdict must be 'approved' or 'rejected'")
+        if not (approver or "").strip():
+            raise ValueError("approver is required")
+        if same_person(approver, d["reviewer"]):
+            raise ValueError(f"maker != checker: decision #{decision_id} was recorded by {d['reviewer']}; "
+                             "a different person must approve it")
+        if d["approval_status"] == "pending":
+            raise ValueError(f"{d.get('external_id') or '#' + str(decision_id)} is a historical record pending confirmation; "
+                             "adopt it for this repository (a new decision) and approve that instead")
+        if any(x["supersedes_id"] == decision_id for x in self.all()):
+            raise ValueError(f"decision #{decision_id} has been superseded; approve the current decision")
+        with self._lock:
+            self.conn.execute("INSERT INTO approvals (decision_id, approver, verdict, comment, created_at) VALUES (?,?,?,?,?)",
+                              (decision_id, approver.strip(), verdict, comment,
+                               created_at or dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds")))
+            self.conn.commit()
+        return self.get(decision_id)
+
     # -------------------------------------------------------------- reads
-    def _row(self, r: sqlite3.Row) -> dict:
+    def _approvals(self) -> dict[int, list[dict]]:
+        out: dict[int, list[dict]] = {}
+        for r in self.conn.execute("SELECT * FROM approvals ORDER BY id"):
+            out.setdefault(r["decision_id"], []).append(dict(r))
+        return out
+
+    @staticmethod
+    def _second_approval(d: dict, approvals: list[dict]) -> dict:
+        valid = [a for a in approvals if not same_person(a["approver"], d["reviewer"])]
+        if not valid:
+            return {"state": "awaiting", "by": None, "at": None}
+        last = valid[-1]  # the latest verdict counts: a rejection withdraws an earlier approval
+        return {"state": last["verdict"], "by": last["approver"], "at": last["created_at"]}
+
+    def _row(self, r: sqlite3.Row, approvals: dict[int, list[dict]] | None = None) -> dict:
         d = dict(r)
         for k in ("pattern_json", "evidence_json", "scope_json"):
             d[k.replace("_json", "")] = json.loads(d.pop(k) or "{}")
+        aps = (approvals if approvals is not None else self._approvals()).get(d["id"], [])
+        d["approvals"] = aps
+        d["second_approval"] = self._second_approval(d, aps)
         return d
 
     def get(self, decision_id: int) -> dict | None:
@@ -131,7 +194,8 @@ class DecisionMemory:
         return self._row(r) if r else None
 
     def all(self) -> list[dict]:
-        rows = [self._row(r) for r in self.conn.execute("SELECT * FROM decisions ORDER BY id")]
+        aps = self._approvals()
+        rows = [self._row(r, aps) for r in self.conn.execute("SELECT * FROM decisions ORDER BY id")]
         superseded = {r["supersedes_id"] for r in rows if r["supersedes_id"]}
         for r in rows:
             r["superseded"] = r["id"] in superseded

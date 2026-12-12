@@ -28,6 +28,7 @@ export const api = {
   decisions: () => req("GET", "/api/decisions"),
   queue: () => req("GET", "/api/decisions/review-queue"),
   history: (id) => req("GET", `/api/decisions/${id}/history`),
+  approve: (id, body) => req("POST", `/api/decisions/${id}/approvals`, body),
   audit: () => req("GET", "/api/audit"),
   auditVerify: () => req("GET", "/api/audit/verify"),
   meta: () => req("GET", "/api/meta"),

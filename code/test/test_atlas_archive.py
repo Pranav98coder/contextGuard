@@ -137,7 +137,10 @@ def test_scenario_c_engineer_adopts_precedent_with_lineage(atlas):
     assert [d["id"] for d in res["lineage"]][:1] == [prior["id"]]
     again = atlas.scan_full(REPO, actor="test")
     g = next(x for x in again["findings"] if x["symbol"].endswith("filtered_products"))
-    assert g["memory"][0]["applicability"] == "applicable" and g["review"]["state"] == "reviewed"
+    assert g["memory"][0]["applicability"] == "applicable" and g["review"]["state"] == "awaiting_approval"
+    atlas.approve_decision(res["decision"]["id"], "security lead")  # maker != checker
+    g = next(x for x in atlas.scan_full(REPO, actor="test")["findings"] if x["symbol"].endswith("filtered_products"))
+    assert g["review"]["state"] == "reviewed" and g["review"]["approved_by"] == "security lead"
     assert atlas.memory.get(prior["id"])["external_id"] == "HIST-003"  # original kept (append-only)
 
 

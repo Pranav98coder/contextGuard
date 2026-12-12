@@ -31,6 +31,30 @@ test("acme-orders: every finding status is produced for PR-101", async ({ page }
   }
 });
 
+test("maker ≠ checker: a risk acceptance only counts after a second person approves it", async ({ page }) => {
+  await page.goto("/#full");
+  await page.getByTestId("repo-select").selectOption("acme-orders");
+  await page.getByTestId("run-full").click();
+  await page.getByTestId("finding-row").filter({ hasText: "files.py:7" }).first().click();
+  await page.getByTestId("reviewer").fill("Dev One");
+  await page.getByTestId("disposition").selectOption("accepted_risk");
+  await page.getByTestId("btn-record").click();
+  await expect(page.getByTestId("decision-msg")).toContainText("Gate: FAILED");
+  await page.goto("/#memory");
+  await page.reload();
+  const row = page.getByTestId("decisions-table").locator("tr").filter({ hasText: "files.py" }).filter({ hasText: "Dev One" }).first();
+  await page.getByTestId("approver").fill("dev one");
+  await expect(row.getByTestId("btn-approve")).toBeDisabled();
+  await page.getByTestId("approver").fill("Lead Two");
+  await row.getByTestId("btn-approve").click();
+  await expect(page.getByTestId("approval-msg")).toContainText("approved by Lead Two");
+  await expect(row.getByTestId("approval-cell")).toContainText("approved by Lead Two");
+  await page.goto("/#audit");
+  await page.reload();
+  await expect(page.getByTestId("audit-chain")).toContainText("Hash chain intact");
+  await expect(page.getByTestId("audit-table")).toContainText("decision.approved");
+});
+
 test("End-to-end pipeline: gate fails, fixes verified, gate passes, deploys", async ({ page }) => {
   await page.goto("/#pipeline");
   await page.getByTestId("run-pipeline").click();

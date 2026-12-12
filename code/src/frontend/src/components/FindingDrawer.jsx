@@ -153,7 +153,7 @@ function Decisions({ scan, f, onChanged }) {
       <div className="form">
         <div className="row gap wrap">
           <label>Reviewer<input data-testid="reviewer" value={form.reviewer} onChange={(e) => setForm({ ...form, reviewer: e.target.value })} placeholder="name (role)" /></label>
-          <label>Disposition<select value={form.disposition} onChange={(e) => setForm({ ...form, disposition: e.target.value })}>{DISPOSITIONS.map((d) => <option key={d}>{d}</option>)}</select></label>
+          <label>Disposition<select data-testid="disposition" value={form.disposition} onChange={(e) => setForm({ ...form, disposition: e.target.value })}>{DISPOSITIONS.map((d) => <option key={d}>{d}</option>)}</select></label>
           <label>Valid until<input type="date" value={form.valid_until} onChange={(e) => setForm({ ...form, valid_until: e.target.value })} /></label>
         </div>
         <label>Comment / justification<textarea rows={2} value={form.comment} onChange={(e) => setForm({ ...form, comment: e.target.value })} /></label>

@@ -219,14 +219,26 @@ class Service:
         return self._finish(sid, "diff", repo, label or f"Diff analysis of {patch_name or 'submitted diff'} on {repo}",
                             [f.to_dict() for f in r["findings"]], r["meta"], extra, actor)
 
-    def _overlay(self, f: dict, repo: str) -> None:
+    def _overlay(self, f: dict, repo: str, pol: dict | None = None) -> None:
         f["memory"] = self.memory.surface(f, repo)
         f["suggested_claims"] = suggested_claims(f)
         exact = [m for m in f["memory"] if m["match_type"] == "exact" and m["applicability"] == "applicable"]
         if exact:
             d = exact[0]["decision"]
-            f["review"] = {"state": "reviewed", "disposition": d["disposition"], "decision_id": d["id"], "valid_until": d["valid_until"],
-                           "label": f"reviewed: {d['disposition']} (#{d['id']}, {d['reviewer']})"}
+            appr = d.get("second_approval") or {"state": "awaiting"}
+            exc = (pol or {}).get("exceptions", {})
+            needs_checker = bool(exc.get("require_second_approver")) and d["disposition"] in exc.get("honour_dispositions", [])
+            if needs_checker and appr["state"] != "approved":
+                f["review"] = {"state": "awaiting_approval", "disposition": d["disposition"], "decision_id": d["id"],
+                               "reviewer": d["reviewer"], "approval": appr,
+                               "label": f"{d['disposition']} by {d['reviewer']} (#{d['id']}) - "
+                                        + ("rejected by " + appr["by"] if appr["state"] == "rejected" else
+                                           "awaiting approval by a second reviewer (maker ≠ checker)")}
+            else:
+                f["review"] = {"state": "reviewed", "disposition": d["disposition"], "decision_id": d["id"], "valid_until": d["valid_until"],
+                               "reviewer": d["reviewer"], "approved_by": appr.get("by") if appr["state"] == "approved" else None,
+                               "label": f"reviewed: {d['disposition']} (#{d['id']}, {d['reviewer']}"
+                                        + (f", approved by {appr['by']})" if appr["state"] == "approved" else ")")}
         elif any(m["applicability"] == "applicable" for m in f["memory"]):
             m = next(m for m in f["memory"] if m["applicability"] == "applicable")
             f["review"] = {"state": "awaiting_confirmation", "decision_id": m["decision"]["id"],
@@ -248,11 +260,12 @@ class Service:
                 "non_actionable": by_status["likely non-actionable"],
                 "ai_assisted": sum(1 for f in findings if f.get("origin") == "ai-assisted"),
                 "review": {s: sum(1 for f in findings if f.get("review", {}).get("state") == s)
-                           for s in ("reviewed", "awaiting_confirmation", "needs_human_review", "unreviewed")}}
+                           for s in ("reviewed", "awaiting_approval", "awaiting_confirmation", "needs_human_review", "unreviewed")}}
 
     def _finish(self, sid, mode, repo, label, findings, meta, extra, actor) -> dict:
+        pol = policy.load_policy()
         for f in findings:
-            self._overlay(f, repo)
+            self._overlay(f, repo, pol)
         inv = meta.get("dependency_inventory") or {}
         precedents = [d for d in self.memory.active() if d["rule_id"] == "SCA-VULN-DEP" and (d.get("pattern") or {}).get("kind") == "historical"]
         for note in inv.get("not_installed_references", []):
@@ -268,8 +281,9 @@ class Service:
     def refresh(self, scan_id: str) -> dict:
         """Re-overlay decision memory and re-evaluate the gate (after a decision was recorded)."""
         scan = self.get_scan(scan_id)
+        pol = policy.load_policy()
         for f in scan["findings"]:
-            self._overlay(f, scan["repo"])
+            self._overlay(f, scan["repo"], pol)
         scan["summary"] = self._summarise(scan["findings"])
         scan["gate"] = policy.evaluate(scan["findings"])
         self.store.save_scan(scan)
@@ -367,13 +381,28 @@ class Service:
         updated = self.refresh(scan_id)
         return {"decision": d, "lineage": self.memory.history(d["id"]), "scan": {"id": scan_id, "gate": updated["gate"], "summary": updated["summary"]}}
 
+    def approve_decision(self, decision_id: int, approver: str, verdict: str = "approved", comment: str = "") -> dict:
+        """Second-person approval (maker != checker). Refused when the approver recorded the decision."""
+        try:
+            d = self.memory.approve(decision_id, approver, verdict, comment)
+        except LookupError as e:
+            raise NotFound(str(e)) from None
+        self.store.audit(approver, f"decision.{verdict}", d.get("source_scan_id"), d["finding_fingerprint"],
+                         summary=f"#{decision_id} {d['disposition']} for {d['rule_id']} {d['file']} {verdict} "
+                                 f"(recorded by {d['reviewer']})", comment=comment)
+        out = {"decision": d}
+        if d.get("source_scan_id") and self.store.get_scan(d["source_scan_id"]):
+            s = self.refresh(d["source_scan_id"])
+            out["scan"] = {"id": s["id"], "gate": s["gate"], "summary": s["summary"]}
+        return out
+
     def review_queue(self) -> list[dict]:
         seen, out = set(), []
         for s in self.store.list_scans(30):
             scan = self.get_scan(s["id"])
             for f in scan["findings"]:
                 st = f.get("review", {}).get("state")
-                if st in ("needs_human_review", "awaiting_confirmation") and f["fingerprint"] not in seen:
+                if st in ("needs_human_review", "awaiting_confirmation", "awaiting_approval") and f["fingerprint"] not in seen:
                     seen.add(f["fingerprint"])
                     out.append({"scan_id": scan["id"], "repo": scan["repo"], "fingerprint": f["fingerprint"], "rule_id": f["rule_id"],
                                 "title": f["title"], "location": f["location"], "severity": f["severity"], "status": f["status"],
@@ -417,8 +446,10 @@ class Service:
             else:
                 f = {**s["pattern"], "fingerprint": "", "line": 0}
                 repo = s.get("repo")
-            self.memory.record(f, s["disposition"], s["reviewer"], s.get("comment", ""), s.get("evidence"), s.get("scope"),
-                               s.get("valid_until"), "seeded", repo=repo, created_at=s.get("created_at"))
+            d = self.memory.record(f, s["disposition"], s["reviewer"], s.get("comment", ""), s.get("evidence"), s.get("scope"),
+                                   s.get("valid_until"), "seeded", repo=repo, created_at=s.get("created_at"))
+            if s.get("approved_by"):
+                self.memory.approve(d["id"], s["approved_by"], "approved", "seeded approval", created_at=s.get("created_at"))
             n += 1
         self.store.audit("system", "memory.seeded", summary=f"{n} synthetic reviewed findings loaded")
         return n

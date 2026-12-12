@@ -203,6 +203,18 @@ def decisions():
     return svc().memory.all()
 
 
+class ApprovalReq(BaseModel):
+    approver: str = Field(..., min_length=2, max_length=120)
+    verdict: str = Field("approved", pattern=r"^(approved|rejected)$")
+    comment: str = Field("", max_length=4000)
+
+
+@app.post("/api/decisions/{decision_id}/approvals")
+def approve_decision(decision_id: int, req: ApprovalReq):
+    """Maker != checker: a different person approves or rejects a recorded decision (400 if it is the same person)."""
+    return svc().approve_decision(decision_id, req.approver, req.verdict, req.comment)
+
+
 @app.get("/api/decisions/review-queue")
 def review_queue():
     return svc().review_queue()

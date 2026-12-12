@@ -75,7 +75,10 @@ def test_service_confirm_preserves_both_decisions(svc):
     assert [d["id"] for d in out["lineage"]] == [prior, out["decision"]["id"]]
     assert svc.memory.get(prior)["disposition"] == "false_positive"  # original kept
     f2 = svc.finding(scan["id"], f["fingerprint"])[1]
-    assert f2["review"]["state"] == "reviewed"
+    assert f2["review"]["state"] == "awaiting_approval"  # maker != checker: one person's decision is not enough
+    svc.approve_decision(out["decision"]["id"], "lead")
+    f3 = svc.finding(scan["id"], f["fingerprint"])[1]
+    assert f3["review"]["state"] == "reviewed" and f3["review"]["approved_by"] == "lead"
 
 
 def test_accepted_risk_becomes_conflicting_when_change_exposes_it(svc):
