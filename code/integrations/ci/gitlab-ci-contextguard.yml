@@ -1,0 +1,24 @@
+# ContextGuard on GitLab merge requests: include from .gitlab-ci.yml. Set CONTEXTGUARD_REPO (clone URL) and pin
+# CONTEXTGUARD_REF to a tag or commit, so a merge request cannot change the rules that judge it.
+contextguard:
+  image: python:3.12-slim
+  rules:
+    - if: '$CI_PIPELINE_SOURCE == "merge_request_event"'
+  variables:
+    GIT_DEPTH: 0
+    CG_DATA_DIR: /tmp/cg
+    CG_REPO_ARCHIVES_DIR: "off"
+    CG_LLM_PROVIDER: none
+  before_script:
+    - apt-get update -qq && apt-get install -y -qq git
+    - git clone --depth 1 --branch "$CONTEXTGUARD_REF" "$CONTEXTGUARD_REPO" /opt/contextguard
+    - pip install -q -r /opt/contextguard/code/requirements.txt -c /opt/contextguard/code/constraints.txt
+  script:
+    - git fetch -q origin "$CI_MERGE_REQUEST_TARGET_BRANCH_NAME"
+    - BASE=$(git merge-base "origin/$CI_MERGE_REQUEST_TARGET_BRANCH_NAME" HEAD)   # only what the MR changes
+    - cd /opt/contextguard/code/src
+    - python -m contextguard diff "$CI_PROJECT_DIR" --base "$BASE" --head HEAD
+        --sarif "$CI_PROJECT_DIR/contextguard.sarif" --comment "$CI_PROJECT_DIR/contextguard.md"
+  artifacts:
+    when: always
+    paths: [contextguard.sarif, contextguard.md]

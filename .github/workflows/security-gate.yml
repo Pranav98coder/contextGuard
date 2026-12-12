@@ -1,0 +1,72 @@
+# ContextGuard runs its own gate on every pull request into this repository ("dogfooding").
+# The engine and policy come from the BASE branch, never from the pull request, so a change cannot weaken the
+# check that judges it. Findings go to code scanning (SARIF) and a PR comment; gate FAILED/INCOMPLETE fails the check.
+name: security-gate
+on:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write     # SARIF upload to code scanning
+  pull-requests: write       # PR comment
+concurrency:
+  group: security-gate-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  contextguard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Code under review (the PR merged into its base)
+        uses: actions/checkout@v7
+        with: { fetch-depth: 0, path: src, persist-credentials: false }
+      - name: Trusted engine and policy (base branch)
+        uses: actions/checkout@v7
+        with: { ref: "${{ github.base_ref }}", path: engine, persist-credentials: false }
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -r engine/code/requirements.txt -c engine/code/constraints.txt
+      - name: Diff scan with full-repository context
+        id: scan
+        working-directory: engine/code/src
+        env:
+          CG_DATA_DIR: ${{ runner.temp }}/cg
+          CG_REPO_ARCHIVES_DIR: "off"
+          CG_LLM_PROVIDER: none
+        run: |
+          set +e
+          mkdir -p "$GITHUB_WORKSPACE/cg-out"
+          python -m contextguard diff "$GITHUB_WORKSPACE/src" --base "origin/${{ github.base_ref }}" --head HEAD \
+            --sarif "$GITHUB_WORKSPACE/cg-out/cg.sarif" --comment "$GITHUB_WORKSPACE/cg-out/cg.md" \
+            --json "$GITHUB_WORKSPACE/cg-out/cg.json"
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - name: Upload to code scanning
+        if: always() && hashFiles('cg-out/cg.sarif') != ''
+        uses: github/codeql-action/upload-sarif@v4
+        continue-on-error: true   # code scanning may not be enabled for this repository
+        with: { sarif_file: cg-out/cg.sarif, category: contextguard }
+      - name: PR comment (updated in place)
+        if: always() && hashFiles('cg-out/cg.md') != ''
+        continue-on-error: true   # read-only token on pull requests from forks
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          { echo "<!-- contextguard-security-gate -->"; cat cg-out/cg.md; } > "$body"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+               --jq '.[] | select(.body | startswith("<!-- contextguard-security-gate -->")) | .id' | tail -n1)
+          if [ -n "$id" ]; then
+            gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$body" > /dev/null
+          else
+            gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$body" > /dev/null
+          fi
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with: { name: contextguard-report, path: cg-out/, if-no-files-found: ignore }
+      - name: Policy gate
+        run: |
+          case "${{ steps.scan.outputs.rc }}" in
+            0) echo "Policy gate passed" ;;
+            2) echo "::error::ContextGuard policy gate FAILED or INCOMPLETE - see the PR comment / code scanning"; exit 1 ;;
+            *) echo "::error::ContextGuard could not run (exit ${{ steps.scan.outputs.rc }})"; exit 1 ;;
+          esac

@@ -1,0 +1,63 @@
+# ContextGuard security gate for ANOTHER repository: copy to .github/workflows/contextguard.yml there.
+# Replace YOUR_ORG/contextguard with where this repository lives and pin ENGINE_REF to a tag or commit SHA, so the
+# rules that judge a pull request cannot be changed by that pull request. If the engine repository is private, add
+# a read-only token as the secret CONTEXTGUARD_TOKEN and uncomment `token:` below.
+name: contextguard
+on:
+  pull_request:
+permissions:
+  contents: read
+  security-events: write
+  pull-requests: write
+env:
+  ENGINE_REPO: YOUR_ORG/contextguard
+  ENGINE_REF: main
+jobs:
+  contextguard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with: { fetch-depth: 0, path: src, persist-credentials: false }
+      - uses: actions/checkout@v7
+        with:
+          repository: ${{ env.ENGINE_REPO }}
+          ref: ${{ env.ENGINE_REF }}
+          path: engine
+          persist-credentials: false
+          # token: ${{ secrets.CONTEXTGUARD_TOKEN }}
+      - uses: actions/setup-python@v7
+        with: { python-version: "3.12" }
+      - run: pip install -r engine/code/requirements.txt -c engine/code/constraints.txt
+      - name: Diff scan with full-repository context
+        id: scan
+        working-directory: engine/code/src
+        env: { CG_DATA_DIR: "${{ runner.temp }}/cg", CG_REPO_ARCHIVES_DIR: "off", CG_LLM_PROVIDER: none }
+        run: |
+          set +e
+          mkdir -p "$GITHUB_WORKSPACE/cg-out"
+          python -m contextguard diff "$GITHUB_WORKSPACE/src" --base "origin/${{ github.base_ref }}" --head HEAD \
+            --sarif "$GITHUB_WORKSPACE/cg-out/cg.sarif" --comment "$GITHUB_WORKSPACE/cg-out/cg.md" \
+            --json "$GITHUB_WORKSPACE/cg-out/cg.json"
+          echo "rc=$?" >> "$GITHUB_OUTPUT"
+      - uses: github/codeql-action/upload-sarif@v4
+        if: always() && hashFiles('cg-out/cg.sarif') != ''
+        continue-on-error: true
+        with: { sarif_file: cg-out/cg.sarif, category: contextguard }
+      - name: PR comment (updated in place)
+        if: always() && hashFiles('cg-out/cg.md') != ''
+        continue-on-error: true
+        env: { GH_TOKEN: "${{ github.token }}", PR: "${{ github.event.pull_request.number }}" }
+        run: |
+          body="$RUNNER_TEMP/body.md"
+          { echo "<!-- contextguard-security-gate -->"; cat cg-out/cg.md; } > "$body"
+          id=$(gh api "repos/$GITHUB_REPOSITORY/issues/$PR/comments" --paginate \
+               --jq '.[] | select(.body | startswith("<!-- contextguard-security-gate -->")) | .id' | tail -n1)
+          if [ -n "$id" ]; then gh api -X PATCH "repos/$GITHUB_REPOSITORY/issues/comments/$id" -F body=@"$body" > /dev/null
+          else gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$body" > /dev/null; fi
+      - name: Policy gate
+        run: |
+          case "${{ steps.scan.outputs.rc }}" in
+            0) echo "Policy gate passed" ;;
+            2) echo "::error::ContextGuard policy gate FAILED or INCOMPLETE"; exit 1 ;;
+            *) echo "::error::ContextGuard could not run"; exit 1 ;;
+          esac
