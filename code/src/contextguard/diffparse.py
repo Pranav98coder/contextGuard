@@ -104,6 +104,17 @@ def copy_repo(src: str, dst: str) -> str:
     return dst
 
 
+def git_env(ceiling: str | None = None) -> dict:
+    """Environment for the engine's own git calls. Variables a calling git process sets for its hooks (GIT_DIR,
+    GIT_INDEX_FILE, GIT_WORK_TREE, ...) are dropped so they cannot redirect these commands to another repository.
+    With `ceiling`, git stops looking for a repository above that folder: a scan workspace that happens to live
+    inside a repository (e.g. .contextguard/data of the hooks) is then treated as a plain directory."""
+    env = {k: v for k, v in os.environ.items() if not k.startswith("GIT_")}
+    if ceiling:
+        env["GIT_CEILING_DIRECTORIES"] = ceiling
+    return env
+
+
 def apply_patch(tree: str, patch_text: str) -> None:
     with tempfile.NamedTemporaryFile("w", suffix=".patch", delete=False) as fh:
         fh.write(patch_text if patch_text.endswith("\n") else patch_text + "\n")
@@ -117,7 +128,8 @@ def apply_patch(tree: str, patch_text: str) -> None:
         if shutil.which("git") is None:  # minimal containers: fall back to the built-in applier
             apply_patch_python(tree, patch_text)
             return
-        proc = subprocess.run(["git", "apply", "--whitespace=nowarn", pf], cwd=tree,
+        tree_abs = os.path.abspath(tree)
+        proc = subprocess.run(["git", "apply", "--whitespace=nowarn", pf], cwd=tree_abs, env=git_env(os.path.dirname(tree_abs)),
                               capture_output=True, text=True, check=False)
         if proc.returncode != 0:
             raise ValueError(f"Patch does not apply to the repository: {proc.stderr.strip()[:400]}")
@@ -203,14 +215,14 @@ def apply_patch_python(tree: str, patch_text: str) -> None:
 
 def git_export(repo: str, ref: str, dst: str) -> None:
     os.makedirs(dst, exist_ok=True)
-    archive = subprocess.run(["git", "-C", repo, "archive", "--format=tar", ref], capture_output=True, check=True)
+    archive = subprocess.run(["git", "-C", repo, "archive", "--format=tar", ref], capture_output=True, check=True, env=git_env())
     subprocess.run(["tar", "-x", "-C", dst], input=archive.stdout, check=True)
 
 
 def git_diff(repo: str, base: str, head: str | None = None, staged: bool = False) -> str:
     args = ["git", "-C", repo, "diff", "--no-color"]
     args += ["--cached"] if staged else [base] + ([head] if head else [])
-    return subprocess.run(args, capture_output=True, text=True, check=True).stdout
+    return subprocess.run(args, capture_output=True, text=True, check=True, env=git_env()).stdout
 
 
 def make_patch(base: str, head: str) -> str:

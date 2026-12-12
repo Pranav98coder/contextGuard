@@ -86,3 +86,25 @@ def test_builtin_patch_applier_matches_git_and_blocks_escape(tmp_path):
     with _pt.raises(ValueError):
         apply_patch(a, evil)
     assert not (tmp_path / "evil.py").exists()
+
+
+def test_patch_applies_inside_a_workspace_nested_in_another_git_repo(tmp_path, monkeypatch):
+    """Scan workspaces of the git hooks live inside the developer's repository (.contextguard/data); git must not
+    discover that outer repository, and GIT_* variables set by a calling git hook must not redirect it."""
+    import shutil as _sh
+    import subprocess as _sp
+    if _sh.which("git") is None:
+        pytest.skip("git not installed")
+    outer = tmp_path / "outer"
+    outer.mkdir()
+    _sp.run(["git", "init", "-q"], cwd=outer, check=True)
+    tree = copy_repo(SAMPLE, str(outer / ".contextguard" / "data" / "ws" / "head"))
+    patch = open(os.path.join(PATCHES, "pr-101-customer-lookup-and-discounts.patch")).read()
+    apply_patch(tree, patch)  # nested in the outer repository
+    assert "def find_customer" in open(os.path.join(tree, "db.py")).read()
+    tree2 = copy_repo(SAMPLE, str(tmp_path / "plain" / "head"))
+    monkeypatch.setenv("GIT_WORK_TREE", str(outer))  # as if called from a hook with these set
+    monkeypatch.setenv("GIT_DIR", str(outer / ".git"))
+    apply_patch(tree2, patch)
+    assert "def find_customer" in open(os.path.join(tree2, "db.py")).read()
+    assert not (outer / "db.py").exists()
