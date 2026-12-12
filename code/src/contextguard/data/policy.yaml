@@ -1,0 +1,18 @@
+# Promotion policy (policy-as-code). Builds with blocking findings are not promoted.
+name: default-promotion-policy
+version: 1
+block:
+  severities: [critical, high]
+  min_confidence: 0.5
+  statuses:
+    - newly introduced
+    - modified
+    - exposed by the change
+    - pre-existing but relevant
+warn:
+  severities: [medium]
+  statuses: [newly introduced, modified, exposed by the change, pre-existing but relevant]
+exceptions:
+  # Only decisions recorded/confirmed by an engineer for the EXACT finding, still valid, in scope and whose
+  # evidence still holds are honoured. Similar-pattern matches never change the gate outcome.
+  honour_dispositions: [false_positive, accepted_risk, mitigated]
