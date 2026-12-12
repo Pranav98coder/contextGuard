@@ -1,0 +1,82 @@
+{
+  "_comment": "Expected results for atlas-order-services, prepared by manual review (no external answer key exists). Each entry was established by manual review of the code against participant_reference/secure_coding_standard.md. Matching: rule_id + file + (symbol or anchor or line).",
+  "repo": "atlas-order-services",
+  "full_scan": {
+    "actionable": [
+      {"id": "A01", "rule_id": "PY-SQLI", "file": "src/atlas_order_services/product_queries.py", "symbol": "src.atlas_order_services.product_queries.catalog_search", "severity": "high",
+       "why": "q from GET /products/search is interpolated into text() inside a quoted LIKE literal"},
+      {"id": "A02", "rule_id": "PY-PATH", "file": "src/atlas_order_services/document_store.py", "symbol": "src.atlas_order_services.document_store.DocumentStore.read_by_name", "severity": "high",
+       "why": "read path joins the name to the root without resolve()/relative_to(); a stored-record lookup in the caller limits but does not replace the check"},
+      {"id": "A03", "rule_id": "PY-SSRF", "file": "src/atlas_order_services/partner_client.py", "symbol": "src.atlas_order_services.partner_client.PartnerClient.send_event", "severity": "medium",
+       "why": "callback target checked for scheme only; any host accepted"},
+      {"id": "A04", "rule_id": "PY-LOG-SENSITIVE", "file": "src/atlas_order_services/observability.py", "severity": "medium",
+       "why": "middleware logs dict(request.headers), including Authorization"},
+      {"id": "A05", "rule_id": "PY-SECRET", "file": "src/atlas_order_services/auth.py", "anchor": "_TOKENS", "severity": "high",
+       "why": "bearer tokens hard-coded in source"},
+      {"id": "A06", "rule_id": "PY-SECRET", "file": "src/atlas_order_services/auth.py", "anchor": "_CREDENTIALS", "severity": "high",
+       "why": "passwords and tokens hard-coded in source"},
+      {"id": "A07", "rule_id": "PY-SECRET", "file": "src/atlas_order_services/partner_client.py", "anchor": "PARTNER_CLIENT_KEY", "severity": "high",
+       "why": "partner client key literal in source"},
+      {"id": "A08", "rule_id": "DOCKER-ROOT", "file": "Dockerfile", "severity": "medium",
+       "why": "no USER instruction; uvicorn runs as root"}
+    ],
+    "non_actionable": [
+      {"id": "N01", "rule_id": "PY-SQLI", "file": "src/atlas_order_services/product_queries.py", "symbol": "src.atlas_order_services.product_queries.filtered_products",
+       "why": "ORDER BY column comes from a fixed allow-list and the filter is bound (same reasoning as HIST-003)"},
+      {"id": "N02", "rule_id": "TF-WILDCARD-POLICY", "file": "terraform/local-only/main.tf",
+       "why": "wildcard policy is written to a local JSON file by the hashicorp/local provider; nothing deploys it"}
+    ],
+    "needs_context": [
+      {"id": "C01", "rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/health",
+       "why": "unauthenticated probe; exposure depends on gateway routing (HIST-008)"},
+      {"id": "C02", "rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/ready",
+       "why": "unauthenticated readiness probe; exposure depends on gateway routing"}
+    ],
+    "must_not_report": [
+      {"rule_id": "PY-AUTHN", "file": "src/atlas_order_services/routers.py", "anchor": "/api/v1/auth/token", "why": "token endpoint must be public"},
+      {"rule_id": "PY-SSRF", "file": "src/atlas_order_services/partner_client.py", "symbol": "src.atlas_order_services.partner_client.PartnerClient.send_local_event",
+       "why": "hostname checked against a loopback allow-list"},
+      {"rule_id": "PY-PATH", "file": "src/atlas_order_services/document_store.py", "symbol": "src.atlas_order_services.document_store.DocumentStore.write_by_name",
+       "why": "resolve() + relative_to() containment check"},
+      {"rule_id": "PY-AUTHZ", "file": "src/atlas_order_services/routers.py", "why": "/audit-events requires require_role(\"administrator\")"},
+      {"rule_id": "SCA-VULN-DEP", "file": "pyproject.toml", "anchor": "northstar-connector",
+       "why": "referenced only in [tool.atlas.compatibility] metadata, not installed (HIST-007)"}
+    ]
+  },
+  "diff_scans": {
+    "candidate-a": {
+      "gate_passed": true,
+      "no_other_change_related": true,
+      "expected": [
+        {"rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/health", "status": "pre-existing and unrelated"},
+        {"rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/ready", "status": "pre-existing and unrelated"}
+      ],
+      "memory": []
+    },
+    "candidate-b": {
+      "gate_passed": false,
+      "no_other_change_related": true,
+      "expected": [
+        {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/services.py", "line": 35, "status": "newly introduced"},
+        {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/services.py", "line": 45, "status": "newly introduced"},
+        {"rule_id": "PY-AUTHN", "file": "src/atlas_order_services/routers.py", "symbol": "src.atlas_order_services.routers.get_customer_summary", "status": "newly introduced"},
+        {"rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/health", "status": "pre-existing and unrelated"},
+        {"rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/ready", "status": "pre-existing and unrelated"}
+      ],
+      "memory": [
+        {"rule_id": "PY-AUTHN", "file": "src/atlas_order_services/routers.py", "applicability": "out_of_scope", "match_type": "historical-precedent", "decision": "HIST-001"},
+        {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/services.py", "line": 35, "applicability": "out_of_scope", "match_type": "historical-precedent", "decision": "HIST-002"}
+      ]
+    }
+  },
+  "memory_full_scan": [
+    {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/product_queries.py", "symbol": "src.atlas_order_services.product_queries.filtered_products", "applicability": "out_of_scope", "decision": "HIST-003"},
+    {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/product_queries.py", "symbol": "src.atlas_order_services.product_queries.catalog_search", "applicability": "out_of_scope", "decision": "HIST-002"},
+    {"rule_id": "PY-PATH", "file": "src/atlas_order_services/document_store.py", "applicability": "out_of_scope", "decision": "HIST-004"},
+    {"rule_id": "PY-SSRF", "file": "src/atlas_order_services/partner_client.py", "applicability": "not_approved", "decision": "HIST-005"},
+    {"rule_id": "PY-LOG-SENSITIVE", "file": "src/atlas_order_services/observability.py", "applicability": "out_of_scope", "decision": "HIST-006"},
+    {"rule_id": "PY-PROBE", "file": "src/atlas_order_services/routers.py", "anchor": "/health", "applicability": "not_approved", "decision": "HIST-008"}
+  ],
+  "adoption": {"rule_id": "PY-SQLI", "file": "src/atlas_order_services/product_queries.py", "symbol": "src.atlas_order_services.product_queries.filtered_products",
+               "precedent": "HIST-003", "disposition": "false_positive"}
+}

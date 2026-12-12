@@ -1,0 +1,120 @@
+"""ContextGuard command line: scans for CI / pre-commit hooks, policy gate, pipeline, evaluation, server."""
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import sys
+
+from . import pipeline
+from .reporting import pr_comment, sarif
+from .service import Service
+
+COLORS = {"critical": "\033[91m", "high": "\033[31m", "medium": "\033[33m", "low": "\033[36m", "info": "\033[37m"}
+RESET = "\033[0m"
+
+
+def _print_scan(scan: dict, limit: int) -> None:
+    tty = sys.stdout.isatty()
+    print(f"\n{scan['label']}  [{scan['id']}]")
+    print(f"  {scan['summary']['total']} findings · by status: {scan['summary']['by_status']}")
+    for f in scan["findings"][:limit]:
+        c = COLORS.get(f["severity"], "") if tty else ""
+        print(f"  {c}{f['severity']:8}{RESET if tty else ''} {f['status']:26} {f['rule_id']:13} {f['location']:28} {f['title'][:60]}")
+    g = scan["gate"]
+    print(f"\n  Policy gate: {g['summary']}")
+    for b in g["blocking"]:
+        print(f"    ⛔ {b['severity']} {b['rule_id']} {b['location']} ({b['status']})")
+
+
+def _write_outputs(scan, args):
+    if args.json:
+        with open(args.json, "w") as fh:
+            json.dump(scan, fh, indent=2, default=str)
+    if args.sarif:
+        with open(args.sarif, "w") as fh:
+            json.dump(sarif(scan), fh, indent=2)
+    if args.comment:
+        with open(args.comment, "w") as fh:
+            fh.write(pr_comment(scan))
+
+
+def main(argv=None) -> int:
+    p = argparse.ArgumentParser(prog="contextguard", description=__doc__)
+    sub = p.add_subparsers(dest="cmd", required=True)
+
+    sf = sub.add_parser("full", help="full-repository scan (repo name or local path)")
+    sf.add_argument("target")
+    sd = sub.add_parser("diff", help="diff-based scan with full-repository context")
+    sd.add_argument("target", help="repo name or local path")
+    g = sd.add_mutually_exclusive_group(required=True)
+    g.add_argument("--patch", help="unified diff file or sample patch name")
+    g.add_argument("--base", help="git base ref (use with --head)")
+    g.add_argument("--staged", action="store_true", help="analyse staged changes (pre-commit)")
+    sd.add_argument("--head", default=None)
+    for sp in (sf, sd):
+        sp.add_argument("--json")
+        sp.add_argument("--sarif")
+        sp.add_argument("--comment", help="write PR-comment markdown")
+        sp.add_argument("--limit", type=int, default=40)
+        sp.add_argument("--no-gate", action="store_true", help="always exit 0")
+
+    pp = sub.add_parser("pipeline", help="run the end-to-end workflow")
+    pp.add_argument("--repo", default=None, help="default: atlas-order-services if its archive is loaded, else acme-orders")
+    pp.add_argument("--patch", default=None, help="default: candidate-b, else pr-101-customer-lookup-and-discounts")
+    pp.add_argument("--no-remediate", action="store_true")
+    sub.add_parser("evaluate", help="run evaluation against the ground truth and write docs/evaluation")
+    sm = sub.add_parser("memory", help="decision memory: list | history <id>")
+    sm.add_argument("action", choices=["list", "history"])
+    sm.add_argument("id", nargs="?", type=int)
+    ss = sub.add_parser("serve", help="start the API + UI")
+    ss.add_argument("--host", default=(os.environ.get("CG_HOST") or "0.0.0.0"))
+    ss.add_argument("--port", type=int, default=int(os.environ.get("CG_PORT") or os.environ.get("APP_PORT") or "8080"))
+    args = p.parse_args(argv)
+
+    if args.cmd == "serve":
+        import uvicorn
+        uvicorn.run("contextguard.api:app", host=args.host, port=args.port)
+        return 0
+    if args.cmd == "evaluate":
+        from .evaluate import main as ev
+        return ev()
+    svc = Service()
+    if args.cmd == "memory":
+        rows = svc.memory.history(args.id) if args.action == "history" else svc.memory.all()
+        for d in rows:
+            print(f"#{d['id']:<3} {d['created_at'][:19]} {d['action']:16} {d['disposition']:15} {d['rule_id']:13} {d['file']}  by {d['reviewer']}"
+                  f"{'  supersedes #' + str(d['supersedes_id']) if d['supersedes_id'] else ''}"
+                  f"{'  related #' + str(d['related_prior_id']) if d['related_prior_id'] else ''}")
+        return 0
+    if args.cmd == "pipeline":
+        ok = False
+        for ev in pipeline.run(svc, args.repo, args.patch, auto_remediate=not args.no_remediate):
+            mark = {"passed": "✔", "failed": "✘", "info": "ℹ"}.get(ev["status"], "·")
+            print(f"{mark} [{ev['stage']}] {ev['title']}")
+            if ev["stage"] == "feedback":
+                print("\n".join("    " + l for l in ev["detail"].splitlines()[:14]))
+            elif ev["detail"]:
+                print(f"    {ev['detail'][:220]}")
+            ok = ev["stage"] == "done" and ev["status"] == "passed"
+        return 0 if ok else 1
+    local = os.path.isdir(args.target)
+    repo = os.path.basename(os.path.abspath(args.target)) if local else args.target
+    if args.cmd == "full":
+        scan = svc.scan_full(repo, actor="cli", source_dir=os.path.abspath(args.target) if local else None)
+    else:
+        patch_name = patch_text = None
+        if args.patch:
+            if os.path.exists(args.patch):
+                patch_text = open(args.patch, encoding="utf-8").read()
+            else:
+                patch_name = args.patch
+        scan = svc.scan_diff(repo, patch_name=patch_name, patch_text=patch_text, base_ref=args.base, head_ref=args.head,
+                             staged=args.staged, actor="cli", base_dir=os.path.abspath(args.target) if local else None)
+    _print_scan(scan, args.limit)
+    _write_outputs(scan, args)
+    return 0 if args.no_gate or scan["gate"]["passed"] else 2
+
+
+if __name__ == "__main__":
+    sys.exit(main())
