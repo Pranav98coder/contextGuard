@@ -5,7 +5,6 @@ export default function AuditPage() {
   const [audit, setAudit] = useState([]);
   const [scans, setScans] = useState([]);
   const [chain, setChain] = useState(null);
-  const [token, setToken] = useState(localStorage.getItem("cg_token") || "");
   useEffect(() => { api.audit().then(setAudit).catch(() => {}); api.scans().then(setScans).catch(() => {});
     api.auditVerify().then(setChain).catch(() => {}); }, []);
   return (
@@ -29,7 +28,6 @@ export default function AuditPage() {
         <table className="findings" data-testid="audit-table"><thead><tr><th>Time</th><th>Actor</th><th>Action</th><th>Detail</th></tr></thead>
           <tbody>{audit.map((a) => <tr key={a.id}><td className="small">{a.ts.slice(0, 19).replace("T", " ")}</td><td>{a.actor}</td><td><b>{a.action}</b></td><td className="small">{a.details.summary}</td></tr>)}</tbody></table>
       </div>
-      <div className="card small">API token (only if the server sets CG_API_TOKEN): <input value={token} onChange={(e) => { setToken(e.target.value); localStorage.setItem("cg_token", e.target.value); }} /></div>
     </div>
   );
 }

@@ -58,8 +58,8 @@ def test_upload_repo_and_scan(client):
     assert any(f["rule_id"] == "PY-CMDI" for f in s["findings"])
 
 
-def test_api_token(client, monkeypatch):
-    monkeypatch.setenv("CG_API_TOKEN", "s3cret")
-    assert client.get("/api/repos").status_code == 401
-    assert client.get("/api/repos", headers={"X-API-Token": "s3cret"}).status_code == 200
-    assert client.get("/api/health").status_code == 200
+def test_single_user_mode_has_no_login(client):
+    """CG_AUTH=off (set for these tests): no session needed, typed names are used. Login tests: test_auth.py."""
+    assert client.get("/api/auth/me").json() == {"auth_enabled": False, "user": None}
+    assert client.get("/api/repos").status_code == 200
+    assert client.post("/api/auth/login", json={"username": "a", "password": "b"}).status_code == 400

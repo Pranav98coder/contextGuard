@@ -18,12 +18,15 @@ export default function PipelinePage() {
   }, []);
   const start = () => {
     setEvents([]); setRunning(true);
-    const tok = localStorage.getItem("cg_token");
     const [repo, name] = patch.split("::");
-    es.current = new EventSource(`/api/pipeline/run?repo=${encodeURIComponent(repo)}&patch=${encodeURIComponent(name)}&remediate=${remediate}${tok ? `&token=${encodeURIComponent(tok)}` : ""}`);
+    es.current = new EventSource(`/api/pipeline/run?repo=${encodeURIComponent(repo)}&patch=${encodeURIComponent(name)}&remediate=${remediate}`);
     es.current.onmessage = (m) => { const ev = JSON.parse(m.data); if (ev.stage) setEvents((x) => [...x, ev]); };
     es.current.addEventListener("end", () => { es.current.close(); setRunning(false); });
-    es.current.onerror = () => { es.current.close(); setRunning(false); };
+    es.current.onerror = () => {
+      es.current.close(); setRunning(false);
+      setEvents((x) => x.length ? x : [{ stage: "error", status: "failed", title: "Pipeline could not start",
+        detail: "Running the pipeline needs the developer role; your session may also have expired." }]);
+    };
   };
   const last = events[events.length - 1];
   return (

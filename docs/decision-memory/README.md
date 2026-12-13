@@ -25,8 +25,9 @@
 5. **Maker ≠ checker:** a decision whose disposition is in `policy.yaml → exceptions.honour_dispositions`
    (false positive, accepted risk, mitigated) needs a second, different person to approve it
    (`POST /api/decisions/{id}/approvals`, the **Approve / Reject** buttons on the Memory page). Until then the finding
-   shows `awaiting_approval`. Approvals are their own append-only table; names are compared case- and
-   whitespace-insensitively. A rejection is final for that decision: record a new one if needed.
+   shows `awaiting_approval`. Approvals are their own append-only table. With login on, the reviewer and approver are
+   the signed-in users and only the approver role can approve; in single-user mode the typed names are compared case-
+   and whitespace-insensitively. A rejection is final for that decision: record a new one if needed.
 6. **Gate:** only decisions on the exact fingerprint that are reviewed, applicable, approved by a second person and have
    a disposition in `policy.yaml → exceptions.honour_dispositions` are honoured. The verdict lists each exception with
    `reviewer` and `approved_by`.

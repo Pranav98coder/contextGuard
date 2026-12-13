@@ -243,7 +243,8 @@ finding by itself.
 - **Append-only:** decisions are never edited or deleted (database triggers). Changing your mind adds a new row linked
   to the old one, so the full history is kept.
 - **Maker ≠ checker:** a decision that would let the gate pass a finding (false positive, accepted risk, mitigated)
-  counts only after a **second, different person** approves it on the Memory page. Until then the finding shows
+  counts only after a **second, different person** with the approver role approves it on the Memory page. Both people
+  are the signed-in users, so nobody can approve their own decision under another name. Until then the finding shows
   *awaiting approval*.
 - **Hash-chained audit log** (`store.py`): every scan, decision, approval, fix and gate result is logged, and each entry
   stores the hash of the previous one. `contextguard audit verify` and the Audit page recompute the chain and point to
@@ -287,10 +288,25 @@ Cases it can't fix safely (such as rotating hard-coded credentials) get written 
 
 | URL | What it is |
 |---|---|
-| `http://localhost:8080` | Dashboard: full scan, diff, findings with evidence, memory and approvals, review queue, audit log with chain check, live pipeline |
+| `http://localhost:8080` | Dashboard: sign-in, full scan, diff, findings with evidence, memory and approvals, review queue, audit log with chain check, live pipeline, account and users |
 | `/api/...` (alias `/api/v1/...`) | REST API |
 | `/health` | Health check |
 | `/docs` | Interactive API documentation |
+
+**Login and roles** (`auth.py`). Login is on by default. Only `/health` and the sign-in call are public; every other
+route checks the least role it needs:
+
+| Role | Can |
+|---|---|
+| viewer | read scans, findings, decisions, reports and the audit log |
+| developer | + run scans and the pipeline, propose / verify / apply fixes, record decisions |
+| approver | + approve or reject someone else's decision |
+| admin | + upload repositories and manage users |
+
+The reviewer of a decision, the approver and the actor of every audit entry are the signed-in user. Passwords are
+salted PBKDF2 hashes; sessions are HttpOnly, SameSite=Strict cookies that expire. The first admin is created on the
+first start (`CG_ADMIN_PASSWORD`, or a one-time password in `initial-admin-password` in the data folder). `CG_AUTH=off`
+is a single-user mode for one laptop.
 
 ### 6.2 Optional local LLM (`llm.py`, off by default)
 
@@ -315,7 +331,7 @@ Without it, the deterministic explanations are used.
 
 | Where | What |
 |---|---|
-| Server (`CG_DATA_DIR`) | SQLite: scans, decisions and approvals (append-only), hash-chained audit log; fix workspaces; deployments |
+| Server (`CG_DATA_DIR`) | SQLite: scans, decisions and approvals (append-only), hash-chained audit log; accounts and sessions (`auth.db`, password hashes only); fix workspaces; deployments |
 | Each clone (`.contextguard/`) | The hook's data and latest result; never committed |
 
 ContextGuard stores no secrets and no production data, and makes no external calls at runtime: advisories and policy

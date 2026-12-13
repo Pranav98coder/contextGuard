@@ -10,6 +10,7 @@ sys.path.insert(0, SRC)
 SAMPLE = os.path.join(SRC, "sample_data", "repos", "acme-orders")
 PATCHES = os.path.join(SRC, "sample_data", "patches")
 os.environ.setdefault("CG_LLM_PROVIDER", "none")  # never call a model in tests
+os.environ["CG_AUTH"] = "off"  # most tests use local single-user mode; test_auth.py turns login on
 
 
 @pytest.fixture()

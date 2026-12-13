@@ -25,6 +25,7 @@ in it, old "accepted" decisions silently suppress new regressions, and fixes bou
 | **Maker ≠ checker** | A false-positive or risk-acceptance decision only counts for the gate after a second, different person approves it. |
 | **Verified remediation** | AST-guided patches, verified on a throw-away copy by re-scan, the repository's own tests and an exploit probe that must succeed before the fix and fail after it. |
 | **Policy gate** | `policy.yaml` decides pass, fail or **incomplete** (an analyzer crashed: never pass on partial results). Every verdict records the policy version and hash. |
+| **Login and roles** | Sign-in with viewer, developer, approver and admin roles. Every decision, approval and audit entry is recorded under the signed-in identity, so maker ≠ checker cannot be faked by typing another name. |
 | **Tamper-evident audit log** | Scans, decisions, approvals, fixes and gate results are hash-chained; `contextguard audit verify` detects any edit. |
 | **Developer workflow** | VS Code extension, pre-push / pre-commit hooks, a CI security gate with SARIF and a PR comment, and a dashboard with a live pipeline. |
 
@@ -36,16 +37,44 @@ in it, old "accepted" decisions silently suppress new regressions, and fixes bou
 docker compose up --build
 ```
 
-Open http://localhost:8080 (API docs at `/docs`). Without Compose: `docker build -t contextguard .` then
-`docker run --env-file .env.example -p 8080:8080 contextguard`. The synthetic fixture `acme-orders` is preloaded;
-[docs/DEMO.md](docs/DEMO.md) is a five-minute walkthrough.
+Open http://localhost:8080 (API docs at `/docs`) and sign in as `admin`. On the first start a one-time password is
+generated; read it with:
+
+```bash
+docker compose exec app cat /data/initial-admin-password
+```
+
+The file holds the username on its first line and the password on its second
+(or set `CG_ADMIN_PASSWORD` in a `.env` file before the first start). Then change it on the **Account & users** page and
+add accounts for your team. Without Compose: `docker build -t contextguard .` then
+`docker run --env-file .env.example -p 127.0.0.1:8080:8080 contextguard`. The synthetic fixture `acme-orders` is
+preloaded; [docs/DEMO.md](docs/DEMO.md) is a five-minute walkthrough.
 
 ### Local (Python 3.12, Node 22 for the UI)
 
 ```bash
 pip install -r code/requirements.txt -c code/constraints.txt
 (cd code/src/frontend && npm ci && npm run build)
-cd code/src && python -m contextguard serve          # http://localhost:8080, data in ./.data
+cd code/src && python -m contextguard serve          # http://127.0.0.1:8080, data in ./.data
+```
+
+The first admin password is then in `.data/initial-admin-password`. `CG_AUTH=off` starts it without login, for trying it
+out alone on your own machine.
+
+### Users and roles
+
+| Role | Can |
+|---|---|
+| viewer | read scans, findings, decisions, reports and the audit log |
+| developer | + run scans and the pipeline, propose / verify / apply fixes, record decisions |
+| approver | + approve or reject **someone else's** decision (maker ≠ checker) |
+| admin | + upload repositories and manage users |
+
+Admins manage accounts on the **Account & users** page, or from the command line (the password is asked for, never
+passed as an argument):
+
+```bash
+cd code/src && python -m contextguard user add priya --role approver --name "Priya S"
 ```
 
 ### CLI
@@ -116,8 +145,9 @@ archive (`test_atlas_archive.py` and the matching browser tests) are skipped unl
 ## Configuration
 
 All settings are environment variables with safe defaults; see [.env.example](.env.example). Notable ones:
-`CG_DATA_DIR`, `CG_API_TOKEN`, `CG_LLM_PROVIDER` (`none` by default; `ollama` for optional local explanations),
-`CG_REPO_ARCHIVES_DIR`, `CG_POLICY_FILE`.
+`CG_DATA_DIR`, `CG_AUTH` (`on` by default), `CG_ADMIN_USER` / `CG_ADMIN_PASSWORD` (first admin), `CG_SESSION_HOURS`,
+`CG_COOKIE_SECURE`, `CG_LLM_PROVIDER` (`none` by default; `ollama` for optional local explanations), `CG_REPO_ARCHIVES_DIR`,
+`CG_POLICY_FILE`.
 
 ## Security notes
 
@@ -125,10 +155,18 @@ All settings are environment variables with safe defaults; see [.env.example](.e
   it is excluded from this repository's own scan by `.contextguard.yml`.
 - Scanned code is parsed, never executed, during analysis. Fix verification runs the scanned repository's tests and
   probes in a throw-away copy; only scan code you trust to run.
-- The API token is optional and off by default for local use. Set `CG_API_TOKEN`, or put the dashboard behind your
-  single sign-on, before sharing it. Without it a self-scan reports the API routes as missing authentication.
-- Reviewer and approver names are typed in, not authenticated. Maker ≠ checker is only as strong as the identities
-  behind it; connect it to SSO for production use.
+- **Login is on by default.** Only `/health` and the sign-in call are public; every other API route checks the role it
+  needs. Passwords are stored as salted PBKDF2 hashes; sessions are HttpOnly, SameSite=Strict cookies that expire
+  (8 hours by default) and end on sign-out, password change or when an admin disables the account. Five wrong
+  passwords lock an account for 15 minutes. Cross-site POSTs are refused. Logins, failed logins and user changes are
+  in the audit log.
+- The server listens on `127.0.0.1` by default, and Compose publishes the port to this computer only. To share the
+  dashboard, put it behind HTTPS (a reverse proxy) so the cookie is sent encrypted (`CG_COOKIE_SECURE` then marks it
+  Secure automatically). For a company, connecting the same roles to single sign-on (OIDC) is the next step.
+- Only admins can upload repositories, because fix verification runs that repository's own tests. Run those in a
+  separate sandbox before scanning code you don't trust.
+- `CG_AUTH=off` is a single-user mode for your own laptop: no login, names are typed in, and the dashboard shows a
+  warning. Never use it on a shared server.
 - The optional LLM only writes explanations. It never decides findings, statuses or the gate.
 
 ## Documentation

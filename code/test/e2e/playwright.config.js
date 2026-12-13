@@ -15,7 +15,8 @@ module.exports = defineConfig({
   webServer: process.env.CG_E2E_BASE_URL ? undefined : {
     command: `python3 -m contextguard serve --host 127.0.0.1 --port ${PORT}`,
     cwd: path.join(__dirname, "..", "..", "src"),
-    env: { ...process.env, CG_DATA_DIR: dataDir, CG_LLM_PROVIDER: "none" },
+    env: { ...process.env, CG_DATA_DIR: dataDir, CG_LLM_PROVIDER: "none", CG_AUTH: "on", CG_ADMIN_USER: "admin",
+           CG_ADMIN_PASSWORD: process.env.CG_E2E_ADMIN_PASSWORD || "e2e-admin-password" },
     url: `http://127.0.0.1:${PORT}/api/health`,
     timeout: 60_000,
     reuseExistingServer: false,

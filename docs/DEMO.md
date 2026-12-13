@@ -8,7 +8,9 @@ Everything below uses the synthetic fixture `acme-orders` (deliberately vulnerab
 docker compose up --build        # or: docker build -t contextguard . && docker run --env-file .env.example -p 8080:8080 contextguard
 ```
 
-Open http://localhost:8080.
+Open http://localhost:8080 and sign in as `admin`. The one-time password is shown by
+`docker compose exec app cat /data/initial-admin-password`. On **Account & users**, add two accounts for the demo:
+`alice` (developer) and `bob` (approver).
 
 ## 1. Full scan with evidence and a verified fix
 
@@ -29,12 +31,14 @@ Open http://localhost:8080.
 
 ## 3. Decision memory and maker ≠ checker
 
-1. **Diff analysis** with `pr-102-invoices`. On `db.get_invoice`, prior decision #1 (false positive, `int()` cast) is surfaced as
+1. Sign out and sign in as `alice`. **Diff analysis** with `pr-102-invoices`. On `db.get_invoice`, prior decision #1 (false positive, `int()` cast) is surfaced as
    *applicable*: it awaits confirmation and changes nothing by itself.
-2. As `alice`, click **Confirm prior decision applies**. The finding now shows **awaiting approval by a second reviewer**.
-3. On the **Decision memory** page, try to approve as `alice`: refused. Approve as `bob`: the review now counts and the lineage
-   shows both decisions.
-4. On the **Audit & reports** page, the hash chain is verified (`contextguard audit verify` does the same from the terminal).
+2. Signed in as `alice`, click **Confirm prior decision applies**. The reviewer field shows `alice` and cannot be
+   changed. The finding now shows **awaiting approval by a second reviewer**.
+3. On the **Decision memory** page `alice` sees no Approve button (developers cannot approve). Sign out, sign in as
+   `bob` and approve: the review now counts and the lineage shows both decisions.
+4. On the **Audit & reports** page, the sign-ins and the approval are listed under each person's name, and the hash
+   chain is verified (`contextguard audit verify` does the same from the terminal).
 
 ## 4. Pipeline
 

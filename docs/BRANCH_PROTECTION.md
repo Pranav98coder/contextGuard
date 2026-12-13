@@ -67,5 +67,5 @@ JSON
 
 Branch protection gives maker ≠ checker for **code**. ContextGuard applies the same rule to **security decisions**:
 a false-positive or risk-acceptance decision only changes the gate after a second, different person approves it in
-the dashboard (`POST /api/decisions/{id}/approvals`). Reviewer names there are what people enter, so put the
-dashboard behind your single sign-on (or at least set `CG_API_TOKEN`) when it is shared.
+the dashboard (`POST /api/decisions/{id}/approvals`). Both people are the signed-in users, and only accounts with the
+approver role can approve. Give that role to the same people who review security changes on GitHub.

@@ -36,7 +36,8 @@ def _still_detected(head: str, f: dict) -> bool:
 
 
 def run(svc, repo: str | None = None, patch_name: str | None = None, actor: str = "ci-pipeline",
-        auto_remediate: bool = True) -> Iterator[dict]:
+        auto_remediate: bool = True, developer: str = "developer") -> Iterator[dict]:
+    """`actor` is recorded for the CI stages, `developer` for the fixes (the signed-in user when login is on)."""
     if not repo or not patch_name:
         repo, patch_name = default_target(svc)
     t0 = time.perf_counter()
@@ -72,7 +73,7 @@ def run(svc, repo: str | None = None, patch_name: str | None = None, actor: str 
             yield _ev("remediate", "passed", f"Fix {b['rule_id']} at {b['location']}",
                       f"Already resolved by the previous verified patch to {f['file']}; confirmed by re-detection")
             continue
-        res = svc.apply_fix(scan["id"], b["fingerprint"], actor="developer")
+        res = svc.apply_fix(scan["id"], b["fingerprint"], actor=developer)
         if res.get("applied"):
             patched_files.update(res["proposal"].get("files", {}).keys())
         v = res["verification"]

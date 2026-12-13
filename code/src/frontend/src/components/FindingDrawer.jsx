@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import { Chip, Code, ErrorBox, Meter, Sev, Spinner, Status } from "./ui.jsx";
+import { useSession } from "../session.js";
 
 const DISPOSITIONS = ["false_positive", "true_positive", "needs_context", "non_actionable", "accepted_risk", "mitigated", "fixed", "needs_more_info"];
 
@@ -114,14 +115,15 @@ function Verification({ v }) {
 }
 
 function Decisions({ scan, f, onChanged }) {
-  const [form, setForm] = useState({ disposition: "false_positive", reviewer: localStorage.getItem("cg_reviewer") || "", comment: "", valid_until: "" });
+  const { user } = useSession();  // signed in: decisions are recorded under this identity, not a typed name
+  const [form, setForm] = useState({ disposition: "false_positive", reviewer: user ? user.username : (localStorage.getItem("cg_reviewer") || ""), comment: "", valid_until: "" });
   const [claims, setClaims] = useState(f.suggested_claims || []);
   const [msg, setMsg] = useState(null);
   const [err, setErr] = useState(null);
   const submit = async (prior) => {
     setErr(null);
     try {
-      localStorage.setItem("cg_reviewer", form.reviewer);
+      if (!user) localStorage.setItem("cg_reviewer", form.reviewer);
       const body = { ...form, valid_until: form.valid_until || null, evidence: prior ? undefined : { claims, notes: form.comment } };
       if (prior) { body.prior_id = prior.decision.id; body.disposition = prior.confirm ? prior.decision.disposition : form.disposition; }
       const r = await api.decide(scan.id, f.fingerprint, body);
@@ -152,7 +154,8 @@ function Decisions({ scan, f, onChanged }) {
       ))}
       <div className="form">
         <div className="row gap wrap">
-          <label>Reviewer<input data-testid="reviewer" value={form.reviewer} onChange={(e) => setForm({ ...form, reviewer: e.target.value })} placeholder="name (role)" /></label>
+          <label>Reviewer<input data-testid="reviewer" value={form.reviewer} readOnly={!!user} title={user ? "recorded as your signed-in identity" : ""}
+            onChange={(e) => setForm({ ...form, reviewer: e.target.value })} placeholder="name (role)" /></label>
           <label>Disposition<select data-testid="disposition" value={form.disposition} onChange={(e) => setForm({ ...form, disposition: e.target.value })}>{DISPOSITIONS.map((d) => <option key={d}>{d}</option>)}</select></label>
           <label>Valid until<input type="date" value={form.valid_until} onChange={(e) => setForm({ ...form, valid_until: e.target.value })} /></label>
         </div>

@@ -3,8 +3,10 @@ import { api } from "../api.js";
 import FindingDrawer from "../components/FindingDrawer.jsx";
 import FindingsTable from "../components/FindingsTable.jsx";
 import { ErrorBox, Gate, SEV_ORDER, Spinner, Stat } from "../components/ui.jsx";
+import { can, useSession } from "../session.js";
 
 export default function FullScanPage() {
+  const session = useSession();
   const [repos, setRepos] = useState([]);
   const [repo, setRepo] = useState("");
   const [scan, setScan] = useState(null);
@@ -28,8 +30,8 @@ export default function FullScanPage() {
         <button className="primary" data-testid="run-full" disabled={busy} onClick={() => run(async () => setScan(await api.fullScan(repo)))}>Run full scan</button>
         {scan && <button onClick={() => run(async () => setScan(await api.rescan(scan.id)))} disabled={busy}>Re-scan workspace</button>}
         <span className="sep" />
-        <label className="small">Upload repo (.zip) <input placeholder="name" value={upName} onChange={(e) => setUpName(e.target.value)} style={{ width: 110 }} />
-          <input type="file" accept=".zip" onChange={(e) => e.target.files[0] && upName && run(async () => { await api.upload(upName, e.target.files[0]); setRepos(await api.repos()); setRepo(upName); })} /></label>
+        {can(session, "admin") && <label className="small">Upload repo (.zip) <input placeholder="name" value={upName} onChange={(e) => setUpName(e.target.value)} style={{ width: 110 }} />
+          <input type="file" accept=".zip" onChange={(e) => e.target.files[0] && upName && run(async () => { await api.upload(upName, e.target.files[0]); setRepos(await api.repos()); setRepo(upName); })} /></label>}
       </div>
       {busy && <Spinner text="Indexing repository, analysing, validating and correlating scanners…" />}
       <ErrorBox error={err} />

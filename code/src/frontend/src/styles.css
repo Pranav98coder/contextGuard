@@ -79,3 +79,15 @@ tr.superseded td { opacity:.55; }
 .timeline li.passed .dot { border-color:var(--ok); color:var(--ok); } .timeline li.failed .dot { border-color:var(--bad); color:var(--bad); } .timeline .body { margin-left:14px; }
 pre.md { white-space:pre-wrap; background:#f7f8fb; padding:10px; border-radius:8px; max-height:420px; overflow:auto; }
 a { color:var(--brand); cursor:pointer; }
+
+/* login and account */
+.login-wrap { min-height:100vh; display:flex; align-items:center; justify-content:center; background:#151a2d; }
+.login { width:360px; display:flex; flex-direction:column; gap:10px; padding:24px; }
+.login label { display:flex; flex-direction:column; gap:4px; }
+.login h2 { margin:4px 0; }
+.brand.dark { color:#151a2d; padding:0 0 6px; }
+.sidebar .who { color:#cfd3e6; font-size:12px; margin-bottom:8px; line-height:1.6; }
+.sidebar .who.warn { color:#ffcc80; }
+.sidebar .who b { color:#fff; }
+button.link { background:none; border:none; color:#8c9eff; padding:0 0 0 6px; cursor:pointer; font-size:12px; text-decoration:underline; }
+table.roles td { padding:2px 10px 2px 0; }

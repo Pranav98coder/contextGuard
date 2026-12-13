@@ -20,6 +20,7 @@ from .pyindex import iter_repo_files
 from .remediation import propose_fix
 from .history import find_csv, import_historical
 from .settings import CONTEXT_BUDGET, DATA_DIR, DEFAULT_REPO, MAX_UPLOAD_MB, MAX_WORKSPACES, REPO_ARCHIVES_DIR, SAMPLES_DIR
+from .auth import Accounts
 from .store import Store, now
 from .verify import verify_fix
 
@@ -42,6 +43,7 @@ class Service:
         db = os.path.join(self.data_dir, "contextguard.db")
         self.store = Store(db)
         self.memory = DecisionMemory(db)
+        self.accounts = Accounts(os.path.join(self.data_dir, "auth.db"))
         if seed:
             self.seed_memory()
 

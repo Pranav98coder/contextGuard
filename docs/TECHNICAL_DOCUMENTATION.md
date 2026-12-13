@@ -29,6 +29,7 @@ explainability over black-box scoring, and no execution of the scanned code in t
 | **Machine-checkable evidence claims on decisions** | Free-text justification only | A "false positive because of `int()`" decision can be re-verified automatically on every scan. If the cast disappears, the decision becomes **conflicting** instead of hiding a real bug. |
 | **Fix verification = re-scan + tests + exploit probe** | Re-scan only | Re-scan proves the warning is gone; tests prove behaviour is kept; the exploit probe proves the *attack* no longer works. |
 | **Policy as code (YAML), versioned and fingerprinted** | Hard-coded thresholds | Teams tune blocking severities, statuses and the dispositions they honour without code changes. Every verdict records the policy name, version and SHA-256, so an auditor can tell which rules produced it. |
+| **Login with roles; identities come from the session** | Typed-in names, or one shared token | A reviewer or approver name that anyone can type proves nothing. With login, the person recorded on a decision, an approval and every audit entry is the signed-in user, and each API route checks the least role it needs. |
 | **Maker ≠ checker for risk decisions** | One engineer can accept a risk alone | A decision that would let the gate pass a finding (false positive, accepted risk, mitigated) counts only after a *second, different* person approves it. |
 | **Hash-chained audit log** | Plain append-only table | Triggers stop UPDATE/DELETE through the application, but not someone editing the database file. Each entry stores the hash of the previous one, so any edit or deletion breaks the chain and `contextguard audit verify` reports where. |
 | **INCOMPLETE instead of PASSED when an analyzer fails** | Ignore analyzer crashes | A scan that silently skipped an analyzer would pass code nobody checked. A required analyzer failure makes the gate INCOMPLETE (exit 2). |
@@ -147,7 +148,8 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   **and approved by a second person** (`require_second_approver`). Until then the finding shows `awaiting_approval`.
 * **Maker ≠ checker:** approvals live in their own append-only `approvals` table. The approver must differ from the
   person who recorded the decision (compared case- and whitespace-insensitively); a rejection is final for that decision.
-  Names are typed in, not authenticated: in production, connect them to your identity provider (see Limitations).
+  With login on, the reviewer and approver are the signed-in users (the names in the request are ignored), and only
+  the approver role can approve; in single-user mode (`CG_AUTH=off`) they are typed in and not verified.
 
 ## 8. Remediation workflow
 
@@ -195,7 +197,8 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
 `POST /api/scans/full`, `POST /api/scans/diff`, `GET /api/scans[/{id}]`, `POST /api/scans/{id}/rescan`,
 `GET /api/scans/{id}/gate`, `/workspace-patch`, `/report/{sarif|pr-comment|traceability}`,
 `GET /api/scans/{id}/findings/{fp}` with `/explain`, `POST .../fix`, `.../verify`, `.../apply`, `.../decisions`,
-`GET /api/decisions`, `POST /api/decisions/{id}/approvals`, `/api/decisions/review-queue`, `/api/decisions/{id}/history`,
+`POST /api/auth/login`, `/api/auth/logout`, `/api/auth/password`, `GET /api/auth/me`, `GET|POST /api/users`,
+`POST /api/users/{username}` (admin), `GET /api/decisions`, `POST /api/decisions/{id}/approvals`, `/api/decisions/review-queue`, `/api/decisions/{id}/history`,
 `GET /api/audit`, `GET /api/audit/verify`,
 `GET /api/pipeline/run` (SSE). Every `/api/v1/...` path is an alias of `/api/...`. The interactive OpenAPI docs are at `/docs`.
 
@@ -209,6 +212,8 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   * the INCOMPLETE gate, the policy version and per-repository exclusions;
   * remediation and gate, the patch applier and the API flow;
   * git hooks, with real pushes to a bare remote;
+  * login and roles: every route needs a session, role limits, identity taken from the session, lockout, session
+    expiry on sign-out / password change / disabling, cross-origin refusal, first-admin bootstrap, CLI user commands;
   * `test_atlas_archive.py`: three end-to-end scenarios on an external FastAPI service. It runs only when that service's
     zip is placed in `repo-archives/` (see its README) and is skipped otherwise.
 * `code/test/e2e/`: Playwright tests that drive the real UI: full scan with a verified fix, all 7 statuses on the
@@ -232,11 +237,13 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
 * Exploit probes exist for five vulnerability classes; the other fixes are verified by re-scan and tests only. Hard-coded
   credential tables get guidance (rotate, then load from the environment), not an automatic patch.
 * Fixers are template-based and refuse complex cases rather than guessing.
-* Reviewer and approver names are free text. Maker ≠ checker stops honest mistakes and makes every approval visible in the
-  audit log, but it cannot stop one person typing two names until it is tied to real identities (OIDC/SSO).
-* The API token (`CG_API_TOKEN`) is optional and off by default for local use; a self-scan therefore reports the API
-  routes as missing authentication (PY-AUTHN, medium). Set the token, or put the service behind an authenticating proxy,
-  before exposing it.
+* Accounts are local to ContextGuard (username and password). Single sign-on (OIDC) and multi-factor authentication are
+  not built in; for a company, connect the same roles to the identity provider. Serve the dashboard over HTTPS when it
+  is shared.
+* Login lockout is per account; there is no rate limit per client address, so put a reverse proxy with rate limiting
+  in front of an internet-facing deployment.
+* Fix verification runs the scanned repository's tests inside the server's container. Only admins can upload
+  repositories, but untrusted code should be verified in a separate sandbox.
 * The hash chain detects tampering after the fact; it does not prevent it. For strong guarantees, ship the latest hash to
   a separate system (e.g. with each deployment manifest).
 * The VS Code extension is covered by unit, mocked-API and engine-contract tests, not by tests inside a real VS Code
@@ -249,5 +256,4 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
 * LLM-assisted fix generation *behind* the same verification harness (the LLM proposes, the harness decides).
 * Decision-memory analytics: reviewer agreement, decay of acceptance over time, organisation-wide pattern sharing with
   scope controls.
-* Multi-tenant authentication (OIDC) and role-based review permissions (e.g. only security champions can approve a risk
-  acceptance), so maker ≠ checker is enforced on authenticated identities.
+* Single sign-on (OIDC) mapped onto the existing roles, multi-factor authentication, and per-repository permissions.

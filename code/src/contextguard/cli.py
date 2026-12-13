@@ -42,6 +42,50 @@ def _write_outputs(scan, args):
             fh.write(pr_comment(scan))
 
 
+def _new_password() -> str:
+    """CG_NEW_PASSWORD (for scripts) or an interactive prompt typed twice; never a command-line argument."""
+    pw = os.environ.get("CG_NEW_PASSWORD")
+    if pw:
+        return pw
+    import getpass
+    pw = getpass.getpass("New password: ")
+    if pw != getpass.getpass("Repeat it: "):
+        raise SystemExit("passwords do not match")
+    return pw
+
+
+def _user_cmd(args) -> int:
+    """Manage dashboard accounts directly in <CG_DATA_DIR>/auth.db (whoever can run this can read the data dir)."""
+    from .auth import Accounts
+    from .settings import DATA_DIR
+    data_dir = os.environ.get("CG_DATA_DIR") or DATA_DIR
+    os.makedirs(data_dir, exist_ok=True)
+    acc = Accounts(os.path.join(data_dir, "auth.db"))
+    if args.action == "list":
+        for u in acc.list():
+            flags = " (disabled)" if u["disabled"] else (" (locked)" if u["locked"] else "")
+            print(f"{u['username']:<20} {u['role']:<10} {u['display_name']}{flags}")
+        return 0
+    if not args.username:
+        raise SystemExit("username is required")
+    try:
+        if args.action == "add":
+            u = acc.create(args.username, _new_password(), args.new_role, args.name)
+        elif args.action == "set-role":
+            if not args.role:
+                raise SystemExit("usage: contextguard user set-role <username> <role>")
+            u = acc.set_role(args.username, args.role)
+        elif args.action in ("disable", "enable"):
+            u = acc.set_disabled(args.username, args.action == "disable")
+        else:
+            u = acc.set_password(args.username, _new_password())
+    except (ValueError, LookupError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        return 1
+    print(f"{u['username']}: {u['role']}" + (" (disabled)" if u["disabled"] else ""))
+    return 0
+
+
 def main(argv=None) -> int:
     p = argparse.ArgumentParser(prog="contextguard", description=__doc__)
     sub = p.add_subparsers(dest="cmd", required=True)
@@ -81,8 +125,15 @@ def main(argv=None) -> int:
     sx.add_argument("--json", help="write the result here instead of stdout")
     sa = sub.add_parser("audit", help="audit log: verify (recompute the hash chain; exit 1 if tampered)")
     sa.add_argument("action", choices=["verify"])
+    su = sub.add_parser("user", help="dashboard accounts: add | list | set-role | disable | enable | passwd")
+    su.add_argument("action", choices=["add", "list", "set-role", "disable", "enable", "passwd"])
+    su.add_argument("username", nargs="?")
+    su.add_argument("role", nargs="?", help="for set-role: viewer | developer | approver | admin")
+    su.add_argument("--role", dest="new_role", default="developer", help="for add (default developer)")
+    su.add_argument("--name", default=None, help="display name, for add")
     ss = sub.add_parser("serve", help="start the API + UI")
-    ss.add_argument("--host", default=(os.environ.get("CG_HOST") or "0.0.0.0"))
+    ss.add_argument("--host", default=(os.environ.get("CG_HOST") or "127.0.0.1"),
+                    help="default 127.0.0.1 (this machine only); the Docker image listens on 0.0.0.0 inside the container")
     ss.add_argument("--port", type=int, default=int(os.environ.get("CG_PORT") or os.environ.get("APP_PORT") or "8080"))
     args = p.parse_args(argv)
 
@@ -93,6 +144,8 @@ def main(argv=None) -> int:
         for r in res:
             print(f"{r['hook']}: {r['action']} -> {r['path']}" + (f"\n  {r['reason']}" if r.get("reason") else ""))
         return 1 if any(r["action"] == "refused" for r in res) else 0
+    if args.cmd == "user":
+        return _user_cmd(args)
     if args.cmd == "serve":
         import uvicorn
         uvicorn.run("contextguard.api:app", host=args.host, port=args.port)

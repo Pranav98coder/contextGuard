@@ -14,7 +14,7 @@ RUN npm run build
 # ---- 2. runtime: FastAPI + analyzers + tests ---------------------------------------------------
 FROM python:3.12-slim
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1 PYTHONPATH=/app/code/src \
-    CG_DATA_DIR=/data CG_HOST=0.0.0.0 CG_PORT=8080 CG_LLM_PROVIDER=none
+    CG_DATA_DIR=/data CG_HOST=0.0.0.0 CG_PORT=8080 CG_LLM_PROVIDER=none CG_AUTH=on
 # git is optional (commit-range scans); without it the built-in patch applier is used
 RUN (apt-get update && apt-get install -y --no-install-recommends git && rm -rf /var/lib/apt/lists/*) \
     || echo "git not installed: using the built-in patch applier"

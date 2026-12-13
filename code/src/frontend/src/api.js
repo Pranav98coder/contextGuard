@@ -1,13 +1,17 @@
-const token = () => localStorage.getItem("cg_token") || "";
-
-async function req(method, path, body) {
-  const headers = { "X-API-Token": token() };
-  if (body !== undefined) headers["Content-Type"] = "application/json";
-  const res = await fetch(path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body) });
-  const ct = res.headers.get("content-type") || "";
-  const data = ct.includes("json") ? await res.json() : await res.text();
+// The session is an HttpOnly cookie set by /api/auth/login; fetch sends it on same-origin requests.
+function check(res, data, path) {
+  if (res.status === 401 && !path.startsWith("/api/auth/")) window.dispatchEvent(new Event("cg-signed-out"));
   if (!res.ok) throw new Error((data && data.detail) || res.statusText);
   return data;
+}
+
+async function req(method, path, body) {
+  const headers = {};
+  if (body !== undefined) headers["Content-Type"] = "application/json";
+  const res = await fetch(path, { method, headers, credentials: "same-origin", body: body === undefined ? undefined : JSON.stringify(body) });
+  const ct = res.headers.get("content-type") || "";
+  const data = ct.includes("json") ? await res.json() : await res.text();
+  return check(res, data, path);
 }
 
 export const api = {
@@ -32,11 +36,16 @@ export const api = {
   audit: () => req("GET", "/api/audit"),
   auditVerify: () => req("GET", "/api/audit/verify"),
   meta: () => req("GET", "/api/meta"),
+  me: () => req("GET", "/api/auth/me"),
+  login: (username, password) => req("POST", "/api/auth/login", { username, password }),
+  logout: () => req("POST", "/api/auth/logout"),
+  changePassword: (current_password, new_password) => req("POST", "/api/auth/password", { current_password, new_password }),
+  users: () => req("GET", "/api/users"),
+  createUser: (body) => req("POST", "/api/users", body),
+  updateUser: (name, body) => req("POST", `/api/users/${encodeURIComponent(name)}`, body),
   upload: async (name, file) => {
     const res = await fetch(`/api/repos/upload?name=${encodeURIComponent(name)}`, {
-      method: "POST", headers: { "Content-Type": "application/zip", "X-API-Token": token() }, body: file });
-    const data = await res.json();
-    if (!res.ok) throw new Error(data.detail || res.statusText);
-    return data;
+      method: "POST", headers: { "Content-Type": "application/zip" }, credentials: "same-origin", body: file });
+    return check(res, await res.json(), "/api/repos/upload");
   },
 };

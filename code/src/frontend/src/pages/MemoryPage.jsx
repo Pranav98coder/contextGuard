@@ -2,6 +2,7 @@ import React, { useEffect, useState } from "react";
 import { api } from "../api.js";
 import FindingDrawer from "../components/FindingDrawer.jsx";
 import { Chip, ErrorBox, Sev, Status } from "../components/ui.jsx";
+import { can, useSession } from "../session.js";
 
 export default function MemoryPage() {
   const [decisions, setDecisions] = useState([]);
@@ -9,13 +10,17 @@ export default function MemoryPage() {
   const [lineage, setLineage] = useState(null);
   const [open, setOpen] = useState(null);
   const [err, setErr] = useState(null);
-  const [approver, setApprover] = useState(localStorage.getItem("cg_approver") || "");
+  const session = useSession();
+  const user = session.user;  // signed in: approvals are recorded under this identity
+  const mayApprove = can(session, "approver");
+  const [typedApprover, setApprover] = useState(localStorage.getItem("cg_approver") || "");
+  const approver = user ? user.username : typedApprover;
   const [note, setNote] = useState(null);
   const same = (a, b) => (a || "").trim().replace(/\s+/g, " ").toLowerCase() === (b || "").trim().replace(/\s+/g, " ").toLowerCase();
   const decide = async (d, verdict) => {
     setErr(null); setNote(null);
     try {
-      localStorage.setItem("cg_approver", approver);
+      if (!user) localStorage.setItem("cg_approver", approver);
       const r = await api.approve(d.id, { approver, verdict });
       setNote(`Decision #${d.id} ${verdict} by ${approver}` + (r.scan ? `. Gate: ${r.scan.gate.summary}` : ""));
       load();
@@ -44,7 +49,9 @@ export default function MemoryPage() {
       </div>
       <div className="card">
         <h3>All decisions ({decisions.length})</h3>
-        <label className="small">Approver (you)<input data-testid="approver" value={approver} onChange={(e) => setApprover(e.target.value)} placeholder="name (role)" /></label>
+        <label className="small">Approver (you)<input data-testid="approver" value={approver} readOnly={!!user}
+          title={user ? "your signed-in identity" : ""} onChange={(e) => setApprover(e.target.value)} placeholder="name (role)" /></label>
+        {!mayApprove && <p className="small muted" data-testid="approver-role-note">Approving needs the approver role; you can see the decisions but not approve them.</p>}
         {note && <p className="small" data-testid="approval-msg">{note}</p>}
         <table className="findings" data-testid="decisions-table"><thead><tr><th>#</th><th>When</th><th>Action</th><th>Disposition</th><th>Rule / location</th><th>Reviewer</th><th>Valid until</th><th>Approval</th><th>Links</th><th>Comment</th></tr></thead>
           <tbody>{decisions.map((d) => (
@@ -57,6 +64,7 @@ export default function MemoryPage() {
                   : d.second_approval.state === "approved" ? `✔ approved by ${d.second_approval.by}`
                   : d.second_approval.state === "rejected" ? `✖ rejected by ${d.second_approval.by}`
                   : d.superseded ? "-"
+                  : !mayApprove ? "awaiting second reviewer"
                   : <span>awaiting second reviewer{" "}
                       <button data-testid="btn-approve" disabled={!approver || same(approver, d.reviewer)} title={same(approver, d.reviewer) ? "maker ≠ checker: you recorded this decision" : ""} onClick={() => decide(d, "approved")}>Approve</button>{" "}
                       <button className="ghost" disabled={!approver || same(approver, d.reviewer)} onClick={() => decide(d, "rejected")}>Reject</button></span>}

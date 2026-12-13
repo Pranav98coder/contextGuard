@@ -72,7 +72,7 @@ arrow(xs[4] + cw / 2, 610, xs[4] + cw / 2, 634); path(f"M {xs[4]+cw/2},634 L 455
 arrow(480, 742, 508, 742); arrow(910, 742, 938, 742, "fail →", 914, 732)
 # ---- 5. server + outputs
 band(868, "5 · SERVER & OUTPUTS")
-box(40, 878, 560, 112, "FastAPI server + React dashboard (Docker :8080)", ["REST /api/v1 · /health · live pipeline (SSE)", "reviewers: decisions, approvals, audit",
+box(40, 878, 560, 112, "FastAPI server + React dashboard (Docker :8080)", ["REST /api/v1 · /health · live pipeline (SSE)", "login + roles: decisions, approvals, audit",
     "full scan · diff · memory review · audit · pipeline"], "api")
 box(620, 878, 300, 112, "Optional local LLM (Ollama)", ["explanations only", "never decides findings or the gate", "off by default"], "opt", dash=True)
 box(940, 878, 520, 112, "Outputs", ["editor diagnostics · terminal summary (hooks)", "SARIF → GitHub Security tab · PR comment",

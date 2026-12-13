@@ -131,7 +131,7 @@
 <rect x="40" y="878" width="560" height="112" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
 <text x="52" y="902" font-size="15" font-weight="700" fill="#0f172a">FastAPI server + React dashboard (Docker :8080)</text>
 <text x="52" y="924.0" font-size="12.5" fill="#334155">REST /api/v1 · /health · live pipeline (SSE)</text>
-<text x="52" y="941.5" font-size="12.5" fill="#334155">reviewers: decisions, approvals, audit</text>
+<text x="52" y="941.5" font-size="12.5" fill="#334155">login + roles: decisions, approvals, audit</text>
 <text x="52" y="959.0" font-size="12.5" fill="#334155">full scan · diff · memory review · audit · pipeline</text>
 <rect x="620" y="878" width="300" height="112" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="7 4"/>
 <text x="632" y="902" font-size="15" font-weight="700" fill="#0f172a">Optional local LLM (Ollama)</text>
