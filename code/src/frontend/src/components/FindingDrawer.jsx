@@ -79,7 +79,9 @@ export default function FindingDrawer({ scan, finding, onClose, onChanged }) {
         <section>
           <h3>Remediation</h3>
           <p>{f.remediation}</p>
-          {f.status !== "resolved" && (
+          {scan.mode === "ci" && <p className="muted small" data-testid="ci-no-fix">Reported by CI: the code is not on this server, so fixes are
+            proposed on a scan run here (Diff analysis → compare branches). Decisions work as usual.</p>}
+          {f.status !== "resolved" && scan.mode !== "ci" && (
             <div className="row gap">
               <button data-testid="btn-fix" onClick={() => run("fix", async () => setFix(await api.fix(scan.id, f.fingerprint)))}>Generate fix</button>
               <button data-testid="btn-verify" onClick={() => run("verify", async () => { const r = await api.verify(scan.id, f.fingerprint); setFix(r.proposal); setVerify(r.verification); })}>Generate + verify fix</button>

@@ -44,8 +44,8 @@
 <rect x="350" y="328" width="430" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
 <text x="362" y="352" font-size="15" font-weight="700" fill="#0f172a">CI security gate (GitHub Actions)</text>
 <text x="362" y="374.0" font-size="12.5" fill="#334155">engine + policy from the BASE branch</text>
-<text x="362" y="391.5" font-size="12.5" fill="#334155">SARIF → code scanning · PR comment</text>
-<text x="362" y="409.0" font-size="12.5" fill="#334155">fails on FAILED / INCOMPLETE / tool error</text>
+<text x="362" y="391.5" font-size="12.5" fill="#334155">SARIF → code scanning · PR comment · fails the check</text>
+<text x="362" y="409.0" font-size="12.5" fill="#334155">optional: approved decisions ⇄ dashboard (API token)</text>
 <text x="362" y="426.5" font-size="12.5" fill="#334155">also ci: tests · e2e · extension · Docker</text>
 <rect x="800" y="328" width="330" height="112" rx="10" fill="#f5f3ff" stroke="#7c3aed" stroke-width="1.8"/>
 <text x="812" y="352" font-size="15" font-weight="700" fill="#0f172a">Branch protection on main</text>
@@ -130,9 +130,9 @@
 <text x="40" y="868" font-size="11" font-weight="700" letter-spacing="1.5" fill="#64748b">5 · SERVER &amp; OUTPUTS</text>
 <rect x="40" y="878" width="560" height="112" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
 <text x="52" y="902" font-size="15" font-weight="700" fill="#0f172a">FastAPI server + React dashboard (Docker :8080)</text>
-<text x="52" y="924.0" font-size="12.5" fill="#334155">REST /api/v1 · /health · live pipeline (SSE)</text>
+<text x="52" y="924.0" font-size="12.5" fill="#334155">REST /api/v1 · live pipeline (SSE) · API tokens for CI</text>
 <text x="52" y="941.5" font-size="12.5" fill="#334155">login + roles: decisions, approvals, audit</text>
-<text x="52" y="959.0" font-size="12.5" fill="#334155">full scan · diff · memory review · audit · pipeline</text>
+<text x="52" y="959.0" font-size="12.5" fill="#334155">repos from Git (clone · fetch · compare branches) · CI results</text>
 <rect x="620" y="878" width="300" height="112" rx="10" fill="#f8fafc" stroke="#94a3b8" stroke-width="1.8" stroke-dasharray="7 4"/>
 <text x="632" y="902" font-size="15" font-weight="700" fill="#0f172a">Optional local LLM (Ollama)</text>
 <text x="632" y="924.0" font-size="12.5" fill="#334155">explanations only</text>
@@ -148,7 +148,7 @@
 <line x1="1200" y1="826" x2="1200" y2="876" stroke="#475569" stroke-width="1.8" marker-end="url(#a)"/>
 <rect x="40" y="1018" width="1420" height="66" rx="10" fill="#f1f5f9" stroke="#334155" stroke-width="1.8"/>
 <text x="52" y="1042" font-size="15" font-weight="700" fill="#0f172a">Storage (CG_DATA_DIR on the server; .contextguard/ in each clone, git-excluded)</text>
-<text x="52" y="1064.0" font-size="12.5" fill="#334155">SQLite: scans · findings · decisions (append-only) · audit log (hash-chained) | fix workspaces · deployments | no secrets, no production data, no external calls</text>
+<text x="52" y="1064.0" font-size="12.5" fill="#334155">SQLite: scans · decisions (append-only) · audit log (hash-chained) · accounts + API tokens (hashes) | Git clones · fix workspaces · deployments | no production data</text>
 <text x="40" y="1112" font-size="12" fill="#334155">All components are implemented; branch protection is a GitHub setting (docs/BRANCH_PROTECTION.md). Dashed: optional.</text>
 <rect x="880" y="1101" width="12" height="12" fill="#eef2ff" stroke="#6366f1"/><text x="896" y="1112" font-size="11" fill="#475569">developer</text>
 <rect x="980" y="1101" width="12" height="12" fill="#f5f3ff" stroke="#7c3aed"/><text x="996" y="1112" font-size="11" fill="#475569">GitHub</text>

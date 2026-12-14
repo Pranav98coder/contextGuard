@@ -6,6 +6,7 @@ import DiffPage from "./pages/DiffPage.jsx";
 import MemoryPage from "./pages/MemoryPage.jsx";
 import PipelinePage from "./pages/PipelinePage.jsx";
 import AuditPage from "./pages/AuditPage.jsx";
+import CiPage from "./pages/CiPage.jsx";
 import AccountPage from "./pages/AccountPage.jsx";
 import LoginPage from "./pages/LoginPage.jsx";
 
@@ -14,6 +15,7 @@ const PAGES = [
   { id: "diff", label: "Diff analysis", sub: "Scenario B", el: DiffPage },
   { id: "memory", label: "Decision memory", sub: "Scenario C", el: MemoryPage },
   { id: "pipeline", label: "CI pipeline", sub: "End-to-end", el: PipelinePage },
+  { id: "ci", label: "CI results", sub: "Pull requests", el: CiPage },
   { id: "audit", label: "Audit & reports", sub: "Traceability", el: AuditPage },
   { id: "account", label: "Account & users", sub: "Login and roles", el: AccountPage },
 ];

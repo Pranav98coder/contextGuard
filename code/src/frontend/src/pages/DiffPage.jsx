@@ -23,17 +23,34 @@ export default function DiffPage() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState(null);
   const [diffText, setDiffText] = useState("");
+  const [gitRepo, setGitRepo] = useState("");
+  const [branches, setBranches] = useState([]);
+  const [baseBr, setBaseBr] = useState("");
+  const [headBr, setHeadBr] = useState("");
+  const gitRepos = repos.filter((r) => r.source === "git");
 
   const key = (p) => `${p.repo}::${p.name}`;
   const current = patches.find((p) => key(p) === patch);
   useEffect(() => {
-    api.patches().then((ps) => { setPatches(ps); if (ps.length) setPatch(key(ps.find((p) => p.name === "candidate-b") || ps[0])); }).catch(setErr);
-    api.repos().then((rs) => { setRepos(rs); if (rs.length) setCustomRepo(rs[0].name); }).catch(() => {});
+    api.patches().then((ps) => { setPatches(ps); if (ps.length) setPatch((cur) => cur || key(ps.find((p) => p.name === "candidate-b") || ps[0])); }).catch(setErr);
+    api.repos().then((rs) => { setRepos(rs); if (rs.length) setCustomRepo(rs[0].name); const g = rs.find((r) => r.source === "git"); if (g) setGitRepo(g.name); }).catch(() => {});
   }, []);
+  useEffect(() => {
+    if (patch !== "branches" || !gitRepo) return;
+    api.branches(gitRepo).then((bs) => {
+      setBranches(bs);
+      const def = repos.find((r) => r.name === gitRepo)?.git?.branch;
+      const base = bs.find((b) => b.name === def) || bs[0];
+      setBaseBr(base?.name || ""); setHeadBr((bs.find((b) => b.name !== base?.name) || base)?.name || "");
+    }).catch(setErr);
+  }, [patch, gitRepo]);
   useEffect(() => { if (current) api.get(`/api/patches/${current.name}?repo=${encodeURIComponent(current.repo)}`).then(setDiffText).catch(() => {}); }, [patch]);
   const run = async () => {
     setBusy(true); setErr(null);
-    try { setScan(await api.diffScan(patch === "custom" ? { repo: customRepo, patch_text: custom } : { repo: current.repo, patch_name: current.name })); }
+    const body = patch === "custom" ? { repo: customRepo, patch_text: custom }
+      : patch === "branches" ? { repo: gitRepo, base_ref: `origin/${baseBr}`, head_ref: `origin/${headBr}` }
+      : { repo: current.repo, patch_name: current.name };
+    try { setScan(await api.diffScan(body)); }
     catch (e) { setErr(e); } finally { setBusy(false); }
   };
   const reload = async () => { const s = await api.scan(scan.id); setScan(s); if (open) setOpen(s.findings.find((f) => f.fingerprint === open.fingerprint) || null); };
@@ -52,14 +69,25 @@ export default function DiffPage() {
         <div className="row gap wrap">
           <label>Change <select value={patch} onChange={(e) => setPatch(e.target.value)} data-testid="patch-select">
             {patches.map((p) => <option key={key(p)} value={key(p)}>{p.title}</option>)}
+            <option value="branches">Compare two branches (repository from Git)…</option>
             <option value="custom">Paste a unified diff…</option></select></label>
           {patch === "custom" && <label>Against repository <select value={customRepo} onChange={(e) => setCustomRepo(e.target.value)} data-testid="custom-repo">
             {repos.map((r) => <option key={r.name} value={r.name}>{r.name}</option>)}</select></label>}
-          <button className="primary" onClick={run} disabled={busy} data-testid="run-diff">Analyse change</button>
+          {patch === "branches" && gitRepos.length > 0 && <>
+            <label>Repository <select value={gitRepo} onChange={(e) => setGitRepo(e.target.value)} data-testid="branch-repo">
+              {gitRepos.map((r) => <option key={r.name}>{r.name}</option>)}</select></label>
+            <label>Base <select value={baseBr} onChange={(e) => setBaseBr(e.target.value)} data-testid="base-branch">
+              {branches.map((b) => <option key={b.name}>{b.name}</option>)}</select></label>
+            <label>Changes from <select value={headBr} onChange={(e) => setHeadBr(e.target.value)} data-testid="head-branch">
+              {branches.map((b) => <option key={b.name}>{b.name}</option>)}</select></label></>}
+          <button className="primary" onClick={run} disabled={busy || (patch === "branches" && (!gitRepo || !baseBr || !headBr || baseBr === headBr))} data-testid="run-diff">Analyse change</button>
           {scan && <button onClick={async () => { setBusy(true); try { setScan(await api.rescan(scan.id)); } catch (e) { setErr(e); } finally { setBusy(false); } }}>Re-scan workspace</button>}
         </div>
         <p className="muted small">{current?.description}</p>
-        {patch === "custom" ? <textarea rows={8} className="mono" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="diff --git a/app.py b/app.py ..." />
+        {patch === "branches" ? <p className="muted small" data-testid="branches-help">{gitRepos.length === 0
+            ? "No repository from Git yet: an admin adds one on the Full repository page (Add from Git)."
+            : "Judges what the second branch changed since it left the base branch (like a pull request). Use Fetch latest on the Full repository page to pick up new commits."}</p>
+          : patch === "custom" ? <textarea rows={8} className="mono" value={custom} onChange={(e) => setCustom(e.target.value)} placeholder="diff --git a/app.py b/app.py ..." />
           : <details><summary>Show diff</summary><Code text={diffText} /></details>}
       </div>
       {busy && <Spinner text="Indexing base & head, expanding context, analysing scope, classifying…" />}

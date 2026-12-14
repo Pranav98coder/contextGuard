@@ -63,8 +63,13 @@ class Store:
         r = self.conn.execute("SELECT result_json FROM scans WHERE id=?", (scan_id,)).fetchone()
         return json.loads(r[0]) if r else None
 
-    def list_scans(self, limit: int = 50) -> list[dict]:
-        rows = self.conn.execute("SELECT id, mode, repo, label, created_at, gate_passed, result_json FROM scans ORDER BY created_at DESC LIMIT ?", (limit,))
+    def list_scans(self, limit: int = 50, mode: str | None = None) -> list[dict]:
+        if mode:
+            rows = self.conn.execute("SELECT id, mode, repo, label, created_at, gate_passed, result_json FROM scans WHERE mode=? "
+                                     "ORDER BY created_at DESC LIMIT ?", (mode, limit))
+        else:
+            rows = self.conn.execute("SELECT id, mode, repo, label, created_at, gate_passed, result_json FROM scans "
+                                     "ORDER BY created_at DESC LIMIT ?", (limit,))
         out = []
         for r in rows:
             res = json.loads(r["result_json"])

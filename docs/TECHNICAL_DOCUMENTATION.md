@@ -29,6 +29,7 @@ explainability over black-box scoring, and no execution of the scanned code in t
 | **Machine-checkable evidence claims on decisions** | Free-text justification only | A "false positive because of `int()`" decision can be re-verified automatically on every scan. If the cast disappears, the decision becomes **conflicting** instead of hiding a real bug. |
 | **Fix verification = re-scan + tests + exploit probe** | Re-scan only | Re-scan proves the warning is gone; tests prove behaviour is kept; the exploit probe proves the *attack* no longer works. |
 | **Policy as code (YAML), versioned and fingerprinted** | Hard-coded thresholds | Teams tune blocking severities, statuses and the dispositions they honour without code changes. Every verdict records the policy name, version and SHA-256, so an auditor can tell which rules produced it. |
+| **The dashboard follows Git; CI reports to it** | Zip uploads only; or the dashboard runs every PR scan itself | Code changes all the time, so the dashboard clones by URL and fetches; CI, which already scans every pull request with the trusted base-branch engine, reports its result and imports approved decisions. The dashboard is not on the critical path: if it is down, the gate still runs, just without exceptions. |
 | **Login with roles; identities come from the session** | Typed-in names, or one shared token | A reviewer or approver name that anyone can type proves nothing. With login, the person recorded on a decision, an approval and every audit entry is the signed-in user, and each API route checks the least role it needs. |
 | **Maker ≠ checker for risk decisions** | One engineer can accept a risk alone | A decision that would let the gate pass a finding (false positive, accepted risk, mitigated) counts only after a *second, different* person approves it. |
 | **Hash-chained audit log** | Plain append-only table | Triggers stop UPDATE/DELETE through the application, but not someone editing the database file. Each entry stores the hash of the previous one, so any edit or deletion breaks the chain and `contextguard audit verify` reports where. |
@@ -188,19 +189,31 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   engine taken from the *base* branch, uploads SARIF to code scanning, keeps one PR comment up to date and fails the
   check on exit 2. Combined with branch protection ([BRANCH_PROTECTION.md](BRANCH_PROTECTION.md)) this is the step a
   developer cannot skip. Reusable templates for other repositories: `code/integrations/ci/` (GitHub Actions, GitLab CI).
+* **Dashboard ↔ CI** ([GIT_AND_CI.md](GIT_AND_CI.md)): with `CG_SERVER_URL` / `CG_SERVER_TOKEN` set, the gate imports
+  the decisions that apply to the repository (`GET /api/decisions/export`, with reviewers and approvals; historical
+  precedents excluded) into its throw-away memory before scanning, and posts its JSON result to `POST /api/ci/results`.
+  The server re-applies its own memory and policy and keeps CI's verdict, policy version and hash beside it. A reported
+  scan has no workspace, so fixes and re-scans are refused for it; decisions work as usual.
+* **Repositories from Git** (`gitrepos.py`): https clones to allowed hosts with a hardened git environment (no user or
+  system config, no prompts, no hooks, `core.symlinks=false`, `protocol.allow=never` except https, a timeout, size
+  limits); `CG_GIT_TOKEN` is injected as an HTTP header for its host only, per command. Branch comparison resolves both
+  refs to commits (refs are validated: no leading `-`, no ranges) and diffs the head against their merge-base.
 * **Per-repository exclusions** (`.contextguard.yml`, `exclude_paths`): read from the *base* tree for diffs, so a change
   cannot exclude its own code; every scan reports how many files were excluded and by which pattern.
 
 ## 10. API summary
 
-`GET /health` and `/api/health`, `/api/meta`, `/api/repos`, `POST /api/repos/upload?name=` (zip body), `/api/patches[/{name}]`,
+`GET /health` and `/api/health`, `/api/meta`, `/api/repos`, `POST /api/repos/upload?name=` (zip body), `POST /api/repos/git`
+(admin), `POST /api/repos/{name}/fetch`, `GET /api/repos/{name}/branches`, `/api/patches[/{name}]`,
 `POST /api/scans/full`, `POST /api/scans/diff`, `GET /api/scans[/{id}]`, `POST /api/scans/{id}/rescan`,
 `GET /api/scans/{id}/gate`, `/workspace-patch`, `/report/{sarif|pr-comment|traceability}`,
 `GET /api/scans/{id}/findings/{fp}` with `/explain`, `POST .../fix`, `.../verify`, `.../apply`, `.../decisions`,
 `POST /api/auth/login`, `/api/auth/logout`, `/api/auth/password`, `GET /api/auth/me`, `GET|POST /api/users`,
-`POST /api/users/{username}` (admin), `GET /api/decisions`, `POST /api/decisions/{id}/approvals`, `/api/decisions/review-queue`, `/api/decisions/{id}/history`,
+`POST /api/users/{username}` (admin), `GET|POST /api/tokens`, `POST /api/tokens/{id}/revoke` (admin),
+`GET /api/decisions/export?repo=`, `GET|POST /api/ci/results`, `GET /api/decisions`, `POST /api/decisions/{id}/approvals`, `/api/decisions/review-queue`, `/api/decisions/{id}/history`,
 `GET /api/audit`, `GET /api/audit/verify`,
 `GET /api/pipeline/run` (SSE). Every `/api/v1/...` path is an alias of `/api/...`. The interactive OpenAPI docs are at `/docs`.
+Scripts authenticate with `Authorization: Bearer cgt_...` (an API token) instead of the session cookie.
 
 ## 11. Testing
 
@@ -214,10 +227,14 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   * git hooks, with real pushes to a bare remote;
   * login and roles: every route needs a session, role limits, identity taken from the session, lockout, session
     expiry on sign-out / password change / disabling, cross-origin refusal, first-admin bootstrap, CLI user commands;
+  * repositories from Git and CI (`test_git_and_ci.py`): URL and ref rules, clone/fetch/branch comparison against a
+    real local remote, hardening (symlinks, token never stored), API tokens (hash only, role cap, revoke, expiry,
+    disabled account), CI result ingestion and validation, and the workflow's own commands against a live server;
   * `test_atlas_archive.py`: three end-to-end scenarios on an external FastAPI service. It runs only when that service's
     zip is placed in `repo-archives/` (see its README) and is skipped otherwise.
 * `code/test/e2e/`: Playwright tests that drive the real UI: full scan with a verified fix, all 7 statuses on the
-  synthetic fixture, maker ≠ checker, the pipeline, plus the archive scenarios when the archive is present.
+  synthetic fixture, maker ≠ checker, cloning from Git with fetch and branch comparison, an API token reporting a pull
+  request to CI results, the pipeline, plus the archive scenarios when the archive is present.
 * `code/integrations/vscode/test/`: unit tests of the extension logic, an activation test with a mocked VS Code API and a
   contract test that runs the real engine.
 * `python -m contextguard evaluate` regenerates `docs/evaluation/` (precision/recall, status accuracy, memory checks,
@@ -242,8 +259,11 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
   is shared.
 * Login lockout is per account; there is no rate limit per client address, so put a reverse proxy with rate limiting
   in front of an internet-facing deployment.
-* Fix verification runs the scanned repository's tests inside the server's container. Only admins can upload
+* Fix verification runs the scanned repository's tests inside the server's container. Only admins can add
   repositories, but untrusted code should be verified in a separate sandbox.
+* Repositories from Git are fetched on request (**Fetch latest**) or seen through CI reports; there is no webhook or
+  GitHub App, one tracked branch per repository, and one `CG_GIT_TOKEN` per server. The CI connection needs the
+  dashboard to be reachable from the runner (HTTPS or a self-hosted runner).
 * The hash chain detects tampering after the fact; it does not prevent it. For strong guarantees, ship the latest hash to
   a separate system (e.g. with each deployment manifest).
 * The VS Code extension is covered by unit, mocked-API and engine-contract tests, not by tests inside a real VS Code
@@ -257,3 +277,5 @@ See [`decision-memory/README.md`](decision-memory/README.md) for the schema. In 
 * Decision-memory analytics: reviewer agreement, decay of acceptance over time, organisation-wide pattern sharing with
   scope controls.
 * Single sign-on (OIDC) mapped onto the existing roles, multi-factor authentication, and per-repository permissions.
+* A GitHub App: webhooks instead of **Fetch latest**, per-installation tokens instead of `CG_GIT_TOKEN`, and check runs
+  written by the dashboard.

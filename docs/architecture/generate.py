@@ -43,8 +43,8 @@ path("M 1305,114 L 1305,96 L 440,96 L 440,112", "last-scan.json → editor (file
 # ---- 2. github
 band(318, "2 · GITHUB")
 box(40, 328, 290, 112, "Push → pull request", ["feature branch → pull request", "into the protected main", "only main is deployed"], "gh")
-box(350, 328, 430, 112, "CI security gate (GitHub Actions)", ["engine + policy from the BASE branch", "SARIF → code scanning · PR comment",
-    "fails on FAILED / INCOMPLETE / tool error", "also ci: tests · e2e · extension · Docker"], "gh")
+box(350, 328, 430, 112, "CI security gate (GitHub Actions)", ["engine + policy from the BASE branch", "SARIF → code scanning · PR comment · fails the check",
+    "optional: approved decisions ⇄ dashboard (API token)", "also ci: tests · e2e · extension · Docker"], "gh")
 box(800, 328, 330, 112, "Branch protection on main", ["required checks: security-gate + ci", "approval by someone else (maker ≠ checker)", "code owners for rule files"], "gh")
 box(1150, 328, 310, 112, "Merge → build → deploy", ["pipeline: build · test · scan · gate", "verified fixes → re-scan → deploy", "deployment receipt in audit log"], "gh")
 arrow(965, 264, 965, 290); path("M 965,290 L 185,290 L 185,326", "push allowed", 560, 304)
@@ -72,8 +72,8 @@ arrow(xs[4] + cw / 2, 610, xs[4] + cw / 2, 634); path(f"M {xs[4]+cw/2},634 L 455
 arrow(480, 742, 508, 742); arrow(910, 742, 938, 742, "fail →", 914, 732)
 # ---- 5. server + outputs
 band(868, "5 · SERVER & OUTPUTS")
-box(40, 878, 560, 112, "FastAPI server + React dashboard (Docker :8080)", ["REST /api/v1 · /health · live pipeline (SSE)", "login + roles: decisions, approvals, audit",
-    "full scan · diff · memory review · audit · pipeline"], "api")
+box(40, 878, 560, 112, "FastAPI server + React dashboard (Docker :8080)", ["REST /api/v1 · live pipeline (SSE) · API tokens for CI", "login + roles: decisions, approvals, audit",
+    "repos from Git (clone · fetch · compare branches) · CI results"], "api")
 box(620, 878, 300, 112, "Optional local LLM (Ollama)", ["explanations only", "never decides findings or the gate", "off by default"], "opt", dash=True)
 box(940, 878, 520, 112, "Outputs", ["editor diagnostics · terminal summary (hooks)", "SARIF → GitHub Security tab · PR comment",
     "JSON report · traceability (OWASP) · deployment receipt"], "out")
@@ -81,7 +81,7 @@ path("M 40,190 L 22,190 L 22,934 L 38,934", "Open dashboard", 30, 852, dash=True
 arrow(1200, 826, 1200, 876)
 # ---- storage + legend
 box(40, 1018, 1420, 66, "Storage (CG_DATA_DIR on the server; .contextguard/ in each clone, git-excluded)",
-    ["SQLite: scans · findings · decisions (append-only) · audit log (hash-chained) | fix workspaces · deployments | no secrets, no production data, no external calls"], "api")
+    ["SQLite: scans · decisions (append-only) · audit log (hash-chained) · accounts + API tokens (hashes) | Git clones · fix workspaces · deployments | no production data"], "api")
 lx = 40; ly = 1112
 out.append(f'<text x="{lx}" y="{ly}" font-size="12" fill="#334155">All components are implemented; branch protection is a GitHub setting (docs/BRANCH_PROTECTION.md). Dashed: optional.</text>')
 for i, (k, t) in enumerate([("in", "developer"), ("gh", "GitHub"), ("core", "analysis"), ("gov", "governance"), ("fix", "remediation"), ("out", "outputs")]):

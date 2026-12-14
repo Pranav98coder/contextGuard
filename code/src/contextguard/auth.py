@@ -5,10 +5,12 @@ Who can do what (each role includes the ones above it):
     viewer     read scans, findings, decisions, reports and the audit log
     developer  run scans and the pipeline, propose / verify / apply fixes, record decisions
     approver   approve or reject someone else's decision (maker != checker)
-    admin      upload repositories and manage users
+    admin      add repositories (zip or Git URL), manage users and API tokens
 
 With login on (CG_AUTH=on, the default) every identity the app records - the reviewer of a decision, the approver,
-the actor in the audit log - is the signed-in user, never a typed-in name. CG_AUTH=off is a local single-user mode
+the actor in the audit log - is the signed-in user, never a typed-in name. Automation (the CI security gate) uses an
+API token instead of a password: an admin creates it for an account, it is shown once, only its SHA-256 hash is stored,
+it expires, can be revoked, and it can act at most as a developer - a token can never approve or administer. CG_AUTH=off is a local single-user mode
 for a laptop: no login, names are typed in, and the dashboard says so.
 
 Passwords are stored as PBKDF2-HMAC-SHA256 hashes with a random salt. Sessions are random tokens of which only a
@@ -31,6 +33,9 @@ RANK = {r: i for i, r in enumerate(ROLES)}
 USERNAME_RE = re.compile(r"^[a-z0-9][a-z0-9._-]{1,31}$")
 MIN_PASSWORD = 10
 PBKDF2_ROUNDS = 310_000
+TOKEN_PREFIX = "cgt_"
+TOKEN_ROLES = ("viewer", "developer")   # automation reads and reports; it never approves or administers
+TOKEN_MAX_DAYS = 365
 MAX_FAILURES = 5
 LOCK_MINUTES = 15
 
@@ -44,6 +49,19 @@ CREATE TABLE IF NOT EXISTS users (
     failed        INTEGER NOT NULL DEFAULT 0,
     locked_until  TEXT,
     created_at    TEXT NOT NULL
+);
+CREATE TABLE IF NOT EXISTS api_tokens (
+    id           INTEGER PRIMARY KEY AUTOINCREMENT,
+    username     TEXT NOT NULL REFERENCES users(username),
+    name         TEXT NOT NULL,
+    role         TEXT NOT NULL CHECK (role IN ('viewer','developer')),
+    token_hash   TEXT NOT NULL UNIQUE,
+    prefix       TEXT NOT NULL,
+    created_by   TEXT NOT NULL,
+    created_at   TEXT NOT NULL,
+    expires_at   TEXT NOT NULL,
+    last_used_at TEXT,
+    revoked_at   TEXT
 );
 CREATE TABLE IF NOT EXISTS sessions (
     token_hash TEXT PRIMARY KEY,
@@ -234,6 +252,78 @@ class Accounts:
             with self._lock:
                 self.conn.execute("DELETE FROM sessions WHERE token_hash=?", (_token_hash(token),))
                 self.conn.commit()
+
+    # -------------------------------------------------------- API tokens
+    @staticmethod
+    def _token_public(r: sqlite3.Row) -> dict:
+        now = _iso(_now())
+        state = "revoked" if r["revoked_at"] else ("expired" if r["expires_at"] <= now else "active")
+        return {"id": r["id"], "username": r["username"], "name": r["name"], "role": r["role"], "prefix": r["prefix"],
+                "created_by": r["created_by"], "created_at": r["created_at"], "expires_at": r["expires_at"],
+                "last_used_at": r["last_used_at"], "revoked_at": r["revoked_at"], "state": state}
+
+    def create_token(self, username: str, name: str, role: str = "developer", days: int = 90,
+                     created_by: str = "admin") -> tuple[str, dict]:
+        """Return (token, record). The token is shown once; only its hash is kept."""
+        u = self.get(username)
+        if not u:
+            raise LookupError(f"user '{username}' not found")
+        if u["disabled"]:
+            raise ValueError(f"user '{username}' is disabled")
+        name = (name or "").strip()
+        if not re.match(r"^[\w .:/-]{2,60}$", name):
+            raise ValueError("token name: 2-60 letters, digits, spaces or . : / - _")
+        if role not in TOKEN_ROLES:
+            raise ValueError(f"a token can have the role {' or '.join(TOKEN_ROLES)} (automation never approves or administers)")
+        if not allows(u["role"], role):
+            raise ValueError(f"'{username}' is a {u['role']}; a token cannot have more rights than its account")
+        if not isinstance(days, int) or not 1 <= days <= TOKEN_MAX_DAYS:
+            raise ValueError(f"validity must be 1-{TOKEN_MAX_DAYS} days")
+        token = TOKEN_PREFIX + secrets.token_urlsafe(32)
+        now = _now()
+        with self._lock:
+            cur = self.conn.execute(
+                "INSERT INTO api_tokens (username, name, role, token_hash, prefix, created_by, created_at, expires_at) "
+                "VALUES (?,?,?,?,?,?,?,?)",
+                (username, name, role, _token_hash(token), token[:len(TOKEN_PREFIX) + 4], created_by, _iso(now),
+                 _iso(now + dt.timedelta(days=days))))
+            self.conn.commit()
+            r = self.conn.execute("SELECT * FROM api_tokens WHERE id=?", (cur.lastrowid,)).fetchone()
+        return token, self._token_public(r)
+
+    def list_tokens(self) -> list[dict]:
+        return [self._token_public(r) for r in self.conn.execute("SELECT * FROM api_tokens ORDER BY id DESC")]
+
+    def revoke_token(self, token_id: int) -> dict:
+        with self._lock:
+            r = self.conn.execute("SELECT * FROM api_tokens WHERE id=?", (token_id,)).fetchone()
+            if r is None:
+                raise LookupError(f"token {token_id} not found")
+            if not r["revoked_at"]:
+                self.conn.execute("UPDATE api_tokens SET revoked_at=? WHERE id=?", (_iso(_now()), token_id))
+                self.conn.commit()
+            r = self.conn.execute("SELECT * FROM api_tokens WHERE id=?", (token_id,)).fetchone()
+        return self._token_public(r)
+
+    def user_for_api_token(self, token: str | None) -> dict | None:
+        """The account behind a valid token, with the token's role (never more than the account's current role)."""
+        if not token or not token.startswith(TOKEN_PREFIX):
+            return None
+        now = _iso(_now())
+        r = self.conn.execute(
+            "SELECT t.id AS tid, t.name AS tname, t.role AS trole, t.last_used_at AS tused, u.* FROM api_tokens t "
+            "JOIN users u ON u.username = t.username WHERE t.token_hash=? AND t.revoked_at IS NULL AND t.expires_at > ?",
+            (_token_hash(token), now)).fetchone()
+        if r is None or r["disabled"]:
+            return None
+        user = self._public(r)
+        user["role"] = r["trole"] if RANK[r["trole"]] <= RANK[r["role"]] else r["role"]
+        user["via_token"] = r["tname"]
+        if not r["tused"] or r["tused"][:16] != now[:16]:  # at most one write a minute
+            with self._lock:
+                self.conn.execute("UPDATE api_tokens SET last_used_at=? WHERE id=?", (now, r["tid"]))
+                self.conn.commit()
+        return user
 
 
 def bootstrap_admin(accounts: Accounts, data_dir: str) -> str | None:

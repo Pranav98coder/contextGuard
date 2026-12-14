@@ -121,6 +121,12 @@ On every pull request:
 4. Creates or updates **one PR comment** with the findings, the context and the gate verdict.
 5. **Fails the check** if the gate fails or is incomplete.
 
+Optionally (repository variable `CG_SERVER_URL`, secret `CG_SERVER_TOKEN`) it also talks to the dashboard: **before** the
+scan it imports the decisions approved there (`contextguard remote pull-decisions`), so an approved false positive no longer
+blocks; **after** it, it reports the result to the dashboard's **CI results** page (`contextguard remote push-result`).
+It signs in with an API token that can never approve. If the server is unreachable, the gate still runs and simply
+honours no exceptions. See [GIT_AND_CI.md](GIT_AND_CI.md).
+
 Reusable templates for other repositories are in `code/integrations/ci/` (GitHub Actions and GitLab CI).
 `.github/workflows/ci.yml` runs the project's own tests: Python, browser end-to-end, the extension and the Docker image.
 
@@ -288,7 +294,7 @@ Cases it can't fix safely (such as rotating hard-coded credentials) get written 
 
 | URL | What it is |
 |---|---|
-| `http://localhost:8080` | Dashboard: sign-in, full scan, diff, findings with evidence, memory and approvals, review queue, audit log with chain check, live pipeline, account and users |
+| `http://localhost:8080` | Dashboard: sign-in, full scan, repositories from Git (clone, fetch latest), diff (sample changes, pasted diff or two branches), findings with evidence, memory and approvals, review queue, CI results, audit log with chain check, live pipeline, account, users and API tokens |
 | `/api/...` (alias `/api/v1/...`) | REST API |
 | `/health` | Health check |
 | `/docs` | Interactive API documentation |
@@ -301,12 +307,21 @@ route checks the least role it needs:
 | viewer | read scans, findings, decisions, reports and the audit log |
 | developer | + run scans and the pipeline, propose / verify / apply fixes, record decisions |
 | approver | + approve or reject someone else's decision |
-| admin | + upload repositories and manage users |
+| admin | + add repositories (zip or Git URL), manage users and API tokens |
 
 The reviewer of a decision, the approver and the actor of every audit entry are the signed-in user. Passwords are
 salted PBKDF2 hashes; sessions are HttpOnly, SameSite=Strict cookies that expire. The first admin is created on the
 first start (`CG_ADMIN_PASSWORD`, or a one-time password in `initial-admin-password` in the data folder). `CG_AUTH=off`
-is a single-user mode for one laptop.
+is a single-user mode for one laptop. Automation (the CI gate) uses an **API token** instead of a password: created by an
+admin, shown once, stored as a hash, expiring and revocable, and limited to viewer or developer, so it can never approve.
+
+**Repositories from Git** (`gitrepos.py`). Besides zip uploads, an admin adds a repository by its https URL. The
+dashboard keeps a clone (`CG_DATA_DIR/git/<name>`): **Fetch latest** updates every branch, and **Diff analysis → Compare
+two branches** scans what a branch changed since it left the base branch (their merge-base), like a pull request.
+Clones are https-only to allowed hosts (`CG_GIT_HOSTS`), ignore the server's git configuration, run no hooks, check out
+symbolic links as plain files and time out; a private-repository token (`CG_GIT_TOKEN`) is passed per command and never
+stored. **CI results** lists the pull requests the CI gate reported, with CI's verdict and the verdict with today's
+decisions; reviewers record and approve decisions there.
 
 ### 6.2 Optional local LLM (`llm.py`, off by default)
 
@@ -331,11 +346,12 @@ Without it, the deterministic explanations are used.
 
 | Where | What |
 |---|---|
-| Server (`CG_DATA_DIR`) | SQLite: scans, decisions and approvals (append-only), hash-chained audit log; accounts and sessions (`auth.db`, password hashes only); fix workspaces; deployments |
+| Server (`CG_DATA_DIR`) | SQLite: scans (including CI-reported ones), decisions and approvals (append-only), hash-chained audit log; accounts, sessions and API tokens (`auth.db`, hashes only); clones of repositories added from Git (`git/`); fix workspaces; deployments |
 | Each clone (`.contextguard/`) | The hook's data and latest result; never committed |
 
-ContextGuard stores no secrets and no production data, and makes no external calls at runtime: advisories and policy
-ship with the code.
+ContextGuard stores no secrets and no production data. Its only outbound calls are the ones you ask for: cloning or
+fetching a repository you added from Git, and the CI gate talking to your own dashboard. Advisories and policy ship
+with the code.
 
 ---
 

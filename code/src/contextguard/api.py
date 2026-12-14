@@ -1,8 +1,9 @@
 """REST API (FastAPI) + static React UI.
 
 Login is on by default (see auth.py): every /api route except /api/health and /api/auth/login needs a
-signed-in user, and each route names the least role it needs. Identities recorded by the app (decision reviewer,
-approver, audit actor) come from the session, never from the request body. CG_AUTH=off is a local single-user mode.
+signed-in user (or an API token, `Authorization: Bearer cgt_...`, for automation such as the CI gate), and each route
+names the least role it needs. Identities recorded by the app (decision reviewer, approver, audit actor) come from the
+session or token, never from the request body. CG_AUTH=off is a local single-user mode.
 """
 from __future__ import annotations
 
@@ -16,9 +17,9 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse, PlainTextResponse, StreamingResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_validator
 
-from . import __version__, auth, llm, pipeline
+from . import __version__, auth, gitrepos, llm, pipeline
 from .memory import DISPOSITIONS
 from .policy import load_policy
 from .rules import RULES
@@ -87,9 +88,15 @@ async def security_guard(request: Request, call_next):
     if path.startswith("/api/") and request.method not in ("GET", "HEAD", "OPTIONS") and not _same_origin(request):
         return JSONResponse({"detail": "cross-origin request refused"}, status_code=403)
     if auth.enabled() and path.startswith("/api/") and path not in PUBLIC_API and request.method != "OPTIONS":
-        user = svc().accounts.user_for(request.cookies.get(COOKIE))
-        if user is None:
-            return JSONResponse({"detail": "sign in required"}, status_code=401)
+        authz = request.headers.get("authorization") or ""
+        if authz[:7].lower() == "bearer ":
+            user = svc().accounts.user_for_api_token(authz[7:].strip())
+            if user is None:
+                return JSONResponse({"detail": "invalid, expired or revoked API token"}, status_code=401)
+        else:
+            user = svc().accounts.user_for(request.cookies.get(COOKIE))
+            if user is None:
+                return JSONResponse({"detail": "sign in required"}, status_code=401)
         request.state.user = user
     resp = await call_next(request)
     resp.headers.setdefault("X-Content-Type-Options", "nosniff")
@@ -146,8 +153,26 @@ class DiffScanReq(BaseModel):
     repo: str | None = None
     patch_name: str | None = None
     patch_text: str | None = Field(None, max_length=2_000_000)
-    base_ref: str | None = Field(None, pattern=r"^[\w./~^-]{1,100}$")
-    head_ref: str | None = Field(None, pattern=r"^[\w./~^-]{1,100}$")
+    base_ref: str | None = Field(None, max_length=200)   # compare branches: e.g. origin/main ...
+    head_ref: str | None = Field(None, max_length=200)   # ... and origin/feature (a repository added from Git)
+
+    @field_validator("base_ref", "head_ref")
+    @classmethod
+    def _ref(cls, v):
+        return None if v is None else gitrepos.check_ref(v)
+
+
+class GitRepoReq(BaseModel):
+    url: str = Field(..., max_length=500)
+    name: str | None = Field(None, pattern=r"^([A-Za-z0-9][A-Za-z0-9._-]{0,63})?$")
+    branch: str | None = Field(None, max_length=200)
+
+
+class TokenReq(BaseModel):
+    username: str = Field(..., max_length=64)
+    name: str = Field(..., max_length=60)
+    role: str = Field("developer", pattern=r"^(viewer|developer)$")
+    days: int = Field(90, ge=1, le=365)
 
 
 class DecisionReq(BaseModel):
@@ -286,6 +311,34 @@ def update_user(username: str, req: UserUpdateReq, user=Depends(require_role("ad
     return u
 
 
+@app.get("/api/tokens")
+def tokens(user=Depends(require_role("admin"))):
+    return svc().accounts.list_tokens()
+
+
+@app.post("/api/tokens")
+def create_token(req: TokenReq, user=Depends(require_role("admin"))):
+    """Create an API token for automation. The token is in this response only; it is stored as a hash."""
+    s = svc()
+    try:
+        token, rec = s.accounts.create_token(req.username, req.name, req.role, req.days, created_by=actor(user, "admin"))
+    except LookupError:
+        raise HTTPException(404, f"user '{req.username}' not found") from None
+    s.store.audit(actor(user, "admin"), "token.created", summary=f"'{rec['name']}' for {rec['username']} ({rec['role']}, until {rec['expires_at'][:10]})")
+    return {"token": token, **rec}
+
+
+@app.post("/api/tokens/{token_id}/revoke")
+def revoke_token(token_id: int, user=Depends(require_role("admin"))):
+    s = svc()
+    try:
+        rec = s.accounts.revoke_token(token_id)
+    except LookupError:
+        raise HTTPException(404, "token not found") from None
+    s.store.audit(actor(user, "admin"), "token.revoked", summary=f"'{rec['name']}' of {rec['username']}")
+    return rec
+
+
 # ------------------------------------------------------------------ read access (viewer)
 @app.get("/api/meta")
 def meta(user=Depends(require_role("viewer"))):
@@ -306,6 +359,23 @@ async def upload_repo(request: Request, name: str = Query(..., pattern=r"^[A-Za-
     out = svc().upload_repo(name, await request.body())
     svc().store.audit(actor(user), "repo.uploaded", summary=name)
     return out
+
+
+@app.post("/api/repos/git")
+def add_git_repo(req: GitRepoReq, user=Depends(require_role("admin"))):
+    """Clone a repository from a Git host (https only, allowed hosts in CG_GIT_HOSTS). Admins only, like uploads."""
+    return svc().add_git_repo(req.url, req.name, req.branch, actor=actor(user, "admin"))
+
+
+@app.post("/api/repos/{name}/fetch")
+def fetch_git_repo(name: str, user=Depends(require_role("developer"))):
+    """Bring a repository added from Git up to date with its remote (every branch)."""
+    return svc().fetch_git_repo(name, actor=actor(user, "developer"))
+
+
+@app.get("/api/repos/{name}/branches")
+def git_branches(name: str, user=Depends(require_role("viewer"))):
+    return svc().git_branches(name)
 
 
 @app.get("/api/patches")
@@ -374,6 +444,18 @@ def decision_history(decision_id: int, user=Depends(require_role("viewer"))):
     return h
 
 
+@app.get("/api/decisions/export")
+def export_decisions(repo: str = Query(..., pattern=r"^[A-Za-z0-9][A-Za-z0-9._-]{0,63}$"), user=Depends(require_role("viewer"))):
+    """Current decisions (with approvals) that can apply to a repository: the CI gate imports these, so a finding
+    approved as a false positive here stops blocking pull requests there."""
+    return svc().export_decisions(repo)
+
+
+@app.get("/api/ci/results")
+def ci_results(limit: int = 50, user=Depends(require_role("viewer"))):
+    return svc().ci_results(min(max(limit, 1), 200))
+
+
 @app.get("/api/audit")
 def audit(limit: int = 200, user=Depends(require_role("viewer"))):
     return svc().store.audit_log(min(limit, 1000))
@@ -395,6 +477,24 @@ def scan_full(req: FullScanReq, user=Depends(require_role("developer"))):
 def scan_diff(req: DiffScanReq, user=Depends(require_role("developer"))):
     return svc().scan_diff(req.repo or svc().default_repo(), patch_name=req.patch_name, patch_text=req.patch_text,
                            base_ref=req.base_ref, head_ref=req.head_ref, actor=actor(user))
+
+
+MAX_CI_RESULT = 20 * 1024 * 1024
+
+
+@app.post("/api/ci/results")
+async def report_ci_result(request: Request, user=Depends(require_role("developer"))):
+    """The CI security gate sends its scan here (`contextguard remote push-result`): {repo, scan, pr, sha, ref, run_url}."""
+    if int(request.headers.get("content-length") or 0) > MAX_CI_RESULT:
+        raise HTTPException(413, "result too large")
+    body = await request.body()
+    if len(body) > MAX_CI_RESULT:
+        raise HTTPException(413, "result too large")
+    try:
+        payload = json.loads(body)
+    except ValueError:
+        raise HTTPException(400, "body must be JSON") from None
+    return svc().ingest_ci_result(payload, actor=actor(user, "ci"))
 
 
 @app.post("/api/scans/{scan_id}/rescan")

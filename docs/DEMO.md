@@ -58,3 +58,13 @@ python -m contextguard install-hooks /path/to/your/repo     # pre-push hook
 - In VS Code with `contextguard.vsix` installed, the same findings appear as squiggles; the lightbulb offers a verified fix.
 - Open a pull request in a repository with `.github/workflows/security-gate.yml`: the same verdict appears as a check
   and a PR comment.
+
+## 6. Following a real repository (optional, needs internet)
+
+- As admin, **Full repository → Add from Git**: paste the https URL of one of your own GitHub repositories and click
+  **Clone**. Run a full scan of it.
+- Push a branch to GitHub, click **Fetch latest**, then **Diff analysis → Compare two branches**: base `main`, changes
+  from your branch. Only what the branch changed since it left `main` is judged.
+- With the CI gate connected ([GIT_AND_CI.md](GIT_AND_CI.md)), open a pull request: its result appears under
+  **CI results**. Mark a finding there as a false positive, have a second person approve it, and push again: the next CI
+  run imports the decision and the finding no longer blocks.

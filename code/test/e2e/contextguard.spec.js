@@ -1,7 +1,11 @@
 // End-to-end UI tests. The synthetic fixture (acme-orders) always ships with the app; the atlas-order-services
 // scenarios run only when its archive has been placed in repo-archives/ (it is not distributed with this repository).
 // Login is on, as in production: each test signs in (the server's admin password comes from the config).
-const { test, expect } = require("@playwright/test");
+const { test, expect, request: pwRequest } = require("@playwright/test");
+const { execFileSync } = require("child_process");
+const fs = require("fs");
+const os = require("os");
+const path = require("path");
 
 const ADMIN = { username: process.env.CG_E2E_ADMIN_USER || "admin", password: process.env.CG_E2E_ADMIN_PASSWORD || "e2e-admin-password" };
 
@@ -115,6 +119,60 @@ test("roles and maker ≠ checker with signed-in identities", async ({ page, bro
   await expect(l.getByTestId("audit-table")).toContainText("decision.approved");
   await expect(l.getByTestId("audit-table")).toContainText(lead.username);
   await leadCtx.close();
+});
+
+test("repository from Git: clone, fetch, compare branches; CI token reports a pull request", async ({ page }) => {
+  test.skip(!!process.env.CG_E2E_BASE_URL, "needs a local Git repository next to the server (CG_GIT_ALLOW_LOCAL)");
+  const sfx = Date.now().toString(36);
+  const origin = fs.mkdtempSync(path.join(os.tmpdir(), "cg-e2e-origin-"));
+  fs.cpSync(path.join(__dirname, "..", "..", "src", "sample_data", "repos", "acme-orders"), origin, { recursive: true });
+  const git = (...a) => execFileSync("git", ["-c", "user.name=t", "-c", "user.email=t@example.invalid", ...a], { cwd: origin });
+  git("init", "-q", "-b", "main"); git("add", "-A"); git("commit", "-qm", "base");
+  git("checkout", "-qb", "feature");
+  fs.appendFileSync(path.join(origin, "db.py"), "\n\ndef find_customer(name):\n    conn = get_connection()\n    cur = conn.cursor()\n" +
+    "    cur.execute(f\"SELECT id, email FROM users WHERE email = '{name}'\")\n    return [dict(r) for r in cur.fetchall()]\n");
+  git("commit", "-qam", "customer lookup"); git("checkout", "-q", "main");
+
+  // admin clones it, then picks up a new commit with Fetch latest
+  await page.goto("/#full"); await page.reload();
+  await page.getByTestId("git-url").fill(origin);
+  await page.getByTestId("git-name").fill(`shop-${sfx}`);
+  await page.getByTestId("btn-add-git").click();
+  await expect(page.getByTestId("repo-msg")).toContainText(`Added shop-${sfx}`, { timeout: 60_000 });
+  await expect(page.getByTestId("git-info")).toContainText("branch main");
+  fs.writeFileSync(path.join(origin, "notes.txt"), "new\n"); git("add", "notes.txt"); git("commit", "-qm", "notes");
+  await page.getByTestId("btn-fetch").click();
+  await expect(page.getByTestId("repo-msg")).toContainText("1 new commit(s)");
+
+  // compare feature against main like a pull request
+  await page.goto("/#diff"); await page.reload();
+  await page.getByTestId("patch-select").selectOption("branches");
+  await page.getByTestId("branch-repo").selectOption(`shop-${sfx}`);
+  await page.getByTestId("base-branch").selectOption("main");
+  await page.getByTestId("head-branch").selectOption("feature");
+  await page.getByTestId("run-diff").click();
+  await expect(page.getByTestId("gate")).toContainText("failed", { timeout: 60_000 });
+  await expect(page.getByTestId("finding-row").filter({ hasText: "db.py" }).first()).toContainText("SQL");
+
+  // an API token for a CI account; CI reports a pull request with it
+  expect((await page.request.post("/api/users", { data: { username: `ci-${sfx}`, password: "ci-password-123", role: "developer" } })).ok()).toBeTruthy();
+  await page.goto("/#account"); await page.reload();
+  await page.getByTestId("token-user").selectOption(`ci-${sfx}`);
+  await page.getByTestId("btn-create-token").click();
+  const token = (await page.getByTestId("new-token").locator(".tokenbox").innerText()).trim();
+  expect(token).toMatch(/^cgt_/);
+  const ci = await pwRequest.newContext({ baseURL: test.info().project.use.baseURL, extraHTTPHeaders: { Authorization: `Bearer ${token}` } });
+  const scan = await (await ci.post("/api/scans/diff", { data: { repo: `shop-${sfx}`, base_ref: "origin/main", head_ref: "origin/feature" } })).json();
+  const rep = await ci.post("/api/ci/results", { data: { repo: `shop-${sfx}`, scan, pr: 5, sha: "abcdef1" } });
+  expect(rep.ok(), await rep.text()).toBeTruthy();
+  expect((await ci.post("/api/decisions/1/approvals", { data: {} })).status()).toBe(403);  // a token never approves
+  await ci.dispose();
+  await page.goto("/#ci"); await page.reload();
+  await page.getByTestId("ci-row").filter({ hasText: "PR #5" }).first().click();
+  await expect(page.getByTestId("ci-detail")).toContainText("CI verdict: FAILED");
+  await page.getByTestId("ci-detail").getByTestId("finding-row").filter({ hasText: "db.py" }).first().click();
+  await expect(page.getByTestId("ci-no-fix")).toBeVisible();
+  fs.rmSync(origin, { recursive: true, force: true });
 });
 
 test("End-to-end pipeline: gate fails, fixes verified, gate passes, deploys", async ({ page }) => {

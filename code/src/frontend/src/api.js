@@ -43,6 +43,13 @@ export const api = {
   users: () => req("GET", "/api/users"),
   createUser: (body) => req("POST", "/api/users", body),
   updateUser: (name, body) => req("POST", `/api/users/${encodeURIComponent(name)}`, body),
+  addGitRepo: (body) => req("POST", "/api/repos/git", body),
+  fetchRepo: (name) => req("POST", `/api/repos/${encodeURIComponent(name)}/fetch`),
+  branches: (name) => req("GET", `/api/repos/${encodeURIComponent(name)}/branches`),
+  ciResults: () => req("GET", "/api/ci/results"),
+  tokens: () => req("GET", "/api/tokens"),
+  createToken: (body) => req("POST", "/api/tokens", body),
+  revokeToken: (id) => req("POST", `/api/tokens/${id}/revoke`),
   upload: async (name, file) => {
     const res = await fetch(`/api/repos/upload?name=${encodeURIComponent(name)}`, {
       method: "POST", headers: { "Content-Type": "application/zip" }, credentials: "same-origin", body: file });

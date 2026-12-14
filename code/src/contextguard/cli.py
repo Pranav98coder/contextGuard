@@ -100,6 +100,8 @@ def main(argv=None) -> int:
     g.add_argument("--staged", action="store_true", help="analyse staged changes (pre-commit)")
     sd.add_argument("--head", default=None)
     for sp in (sf, sd):
+        sp.add_argument("--repo-name", help="name to record the scan under (default: the folder name); use the server's "
+                                             "repository name so its decisions apply")
         sp.add_argument("--json")
         sp.add_argument("--sarif")
         sp.add_argument("--comment", help="write PR-comment markdown")
@@ -111,9 +113,20 @@ def main(argv=None) -> int:
     pp.add_argument("--patch", default=None, help="default: candidate-b, else pr-101-customer-lookup-and-discounts")
     pp.add_argument("--no-remediate", action="store_true")
     sub.add_parser("evaluate", help="run evaluation against the ground truth and write docs/evaluation")
-    sm = sub.add_parser("memory", help="decision memory: list | history <id>")
-    sm.add_argument("action", choices=["list", "history"])
-    sm.add_argument("id", nargs="?", type=int)
+    sm = sub.add_parser("memory", help="decision memory: list | history <id> | export --repo NAME | import <file>")
+    sm.add_argument("action", choices=["list", "history", "export", "import"])
+    sm.add_argument("arg", nargs="?", help="history: decision id; import: export file")
+    sm.add_argument("--repo", help="export: repository name")
+    sm.add_argument("--json", help="export: write here instead of stdout")
+    sr = sub.add_parser("remote", help="talk to a ContextGuard server (CI): pull-decisions | push-result <scan.json>")
+    sr.add_argument("action", choices=["pull-decisions", "push-result"])
+    sr.add_argument("file", nargs="?", help="push-result: the JSON written by 'contextguard diff --json'")
+    sr.add_argument("--server", help="default: CG_SERVER_URL; the token is read from CG_SERVER_TOKEN")
+    sr.add_argument("--repo", required=True, help="the repository's name on the server")
+    sr.add_argument("--pr", type=int)
+    sr.add_argument("--sha")
+    sr.add_argument("--ref")
+    sr.add_argument("--run-url")
     sh = sub.add_parser("install-hooks", help="install the git pre-push (and optionally pre-commit) hook into a repository")
     sh.add_argument("repo", nargs="?", default=".")
     sh.add_argument("--base", default="origin/main", help="branch a new branch is compared against (default origin/main)")
@@ -154,8 +167,49 @@ def main(argv=None) -> int:
         from .evaluate import main as ev
         return ev()
     svc = Service()
+    if args.cmd == "remote":
+        from . import remote
+        try:
+            if args.action == "pull-decisions":
+                r = remote.pull_decisions(svc, args.server, args.repo)
+                print(f"imported {r['added']} decision(s) and {r['approvals']} approval(s) for {args.repo}"
+                      + (f"; {r['skipped']} skipped" if r["skipped"] else ""))
+            else:
+                if not args.file:
+                    raise ValueError("usage: contextguard remote push-result <scan.json> --repo NAME")
+                with open(args.file, encoding="utf-8") as fh:
+                    scan = json.load(fh)
+                r = remote.push_result(args.server, args.repo, scan, args.pr, args.sha, args.ref, args.run_url)
+                print(f"reported to the server as {r['id']}: {r['gate'].get('summary')}")
+        except (ValueError, RuntimeError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        return 0
+    if args.cmd == "memory" and args.action == "export":
+        if not args.repo:
+            raise SystemExit("usage: contextguard memory export --repo NAME [--json FILE]")
+        text = json.dumps(svc.export_decisions(args.repo), indent=2, default=str)
+        if args.json:
+            with open(args.json, "w", encoding="utf-8") as fh:
+                fh.write(text)
+        else:
+            print(text)
+        return 0
+    if args.cmd == "memory" and args.action == "import":
+        if not args.arg:
+            raise SystemExit("usage: contextguard memory import <file>")
+        try:
+            with open(args.arg, encoding="utf-8") as fh:
+                r = svc.import_decisions(json.load(fh), origin=os.path.basename(args.arg))
+        except (ValueError, OSError) as e:
+            print(f"error: {e}", file=sys.stderr)
+            return 1
+        print(f"imported {r['added']} decision(s) and {r['approvals']} approval(s)" + (f"; {r['skipped']} skipped" if r["skipped"] else ""))
+        return 0
     if args.cmd == "memory":
-        rows = svc.memory.history(args.id) if args.action == "history" else svc.memory.all()
+        if args.action == "history" and not (args.arg or "").isdigit():
+            raise SystemExit("usage: contextguard memory history <id>")
+        rows = svc.memory.history(int(args.arg)) if args.action == "history" else svc.memory.all()
         for d in rows:
             print(f"#{d['id']:<3} {d['created_at'][:19]} {d['action']:16} {d['disposition']:15} {d['rule_id']:13} {d['file']}  by {d['reviewer']}"
                   f"{'  supersedes #' + str(d['supersedes_id']) if d['supersedes_id'] else ''}"
@@ -190,7 +244,11 @@ def main(argv=None) -> int:
             ok = ev["stage"] == "done" and ev["status"] == "passed"
         return 0 if ok else 1
     local = os.path.isdir(args.target)
-    repo = os.path.basename(os.path.abspath(args.target)) if local else args.target
+    if args.repo_name:
+        from .service import NAME_RE
+        if not NAME_RE.match(args.repo_name):
+            raise SystemExit("--repo-name: letters, digits, '.', '_' or '-'")
+    repo = args.repo_name or (os.path.basename(os.path.abspath(args.target)) if local else args.target)
     if args.cmd == "full":
         scan = svc.scan_full(repo, actor="cli", source_dir=os.path.abspath(args.target) if local else None)
     else:

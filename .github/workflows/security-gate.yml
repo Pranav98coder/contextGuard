@@ -1,6 +1,9 @@
 # ContextGuard runs its own gate on every pull request into this repository ("dogfooding").
 # The engine and policy come from the BASE branch, never from the pull request, so a change cannot weaken the
 # check that judges it. Findings go to code scanning (SARIF) and a PR comment; gate FAILED/INCOMPLETE fails the check.
+# Optional ContextGuard server (docs/GIT_AND_CI.md): with the repository variable CG_SERVER_URL and the secret
+# CG_SERVER_TOKEN set, the gate first imports the decisions approved there and afterwards reports its result to the
+# server's "CI results" page. Without them (or on pull requests from forks, which get no secrets) both steps are skipped.
 name: security-gate
 on:
   pull_request:
@@ -15,6 +18,11 @@ concurrency:
 jobs:
   contextguard:
     runs-on: ubuntu-latest
+    env:
+      CG_REPO_ARCHIVES_DIR: "off"
+      CG_LLM_PROVIDER: none
+      CG_SERVER_URL: ${{ vars.CG_SERVER_URL }}
+      CG_REPO_NAME: ${{ vars.CG_REPO_NAME || github.event.repository.name }}   # the repository's name on the server
     steps:
       - name: Code under review (the PR merged into its base)
         uses: actions/checkout@v7
@@ -25,17 +33,24 @@ jobs:
       - uses: actions/setup-python@v7
         with: { python-version: "3.12" }
       - run: pip install -r engine/code/requirements.txt -c engine/code/constraints.txt
+      - name: Approved decisions from the ContextGuard server (optional)
+        if: env.CG_SERVER_URL != ''
+        continue-on-error: true   # unreachable server: the gate simply honours no exceptions (stricter, never weaker)
+        working-directory: engine/code/src
+        env:
+          CG_DATA_DIR: ${{ runner.temp }}/cg
+          CG_SERVER_TOKEN: ${{ secrets.CG_SERVER_TOKEN }}
+        run: python -m contextguard remote pull-decisions --repo "$CG_REPO_NAME"
       - name: Diff scan with full-repository context
         id: scan
         working-directory: engine/code/src
         env:
-          CG_DATA_DIR: ${{ runner.temp }}/cg
-          CG_REPO_ARCHIVES_DIR: "off"
-          CG_LLM_PROVIDER: none
+          CG_DATA_DIR: ${{ runner.temp }}/cg   # the same folder the decisions were imported into
         run: |
           set +e
           mkdir -p "$GITHUB_WORKSPACE/cg-out"
-          python -m contextguard diff "$GITHUB_WORKSPACE/src" --base "origin/${{ github.base_ref }}" --head HEAD \
+          name=(); python -m contextguard diff --help | grep -q -- --repo-name && name=(--repo-name "$CG_REPO_NAME")  # older base engines
+          python -m contextguard diff "$GITHUB_WORKSPACE/src" --base "origin/${{ github.base_ref }}" --head HEAD "${name[@]}" \
             --sarif "$GITHUB_WORKSPACE/cg-out/cg.sarif" --comment "$GITHUB_WORKSPACE/cg-out/cg.md" \
             --json "$GITHUB_WORKSPACE/cg-out/cg.json"
           echo "rc=$?" >> "$GITHUB_OUTPUT"
@@ -60,6 +75,20 @@ jobs:
           else
             gh api -X POST "repos/$GITHUB_REPOSITORY/issues/$PR/comments" -F body=@"$body" > /dev/null
           fi
+      - name: Report to the ContextGuard server (optional)
+        if: always() && env.CG_SERVER_URL != '' && hashFiles('cg-out/cg.json') != ''
+        continue-on-error: true
+        working-directory: engine/code/src
+        env:
+          CG_DATA_DIR: ${{ runner.temp }}/cg
+          CG_SERVER_TOKEN: ${{ secrets.CG_SERVER_TOKEN }}
+          PR: ${{ github.event.pull_request.number }}
+          SHA: ${{ github.event.pull_request.head.sha }}
+          REF: ${{ github.head_ref }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          python -m contextguard remote push-result "$GITHUB_WORKSPACE/cg-out/cg.json" --repo "$CG_REPO_NAME" \
+            --pr "$PR" --sha "$SHA" --ref "$REF" --run-url "$RUN_URL"
       - uses: actions/upload-artifact@v7
         if: always()
         with: { name: contextguard-report, path: cg-out/, if-no-files-found: ignore }
